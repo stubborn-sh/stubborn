@@ -26,6 +26,8 @@ import org.slf4j.LoggerFactory;
 import sh.stubborn.oss.application.ApplicationAlreadyExistsException;
 import sh.stubborn.oss.application.ApplicationNotFoundException;
 import sh.stubborn.oss.contract.ContractAlreadyExistsException;
+import sh.stubborn.oss.contract.ContractFileAlreadyExistsException;
+import sh.stubborn.oss.contract.ContractFileNotFoundException;
 import sh.stubborn.oss.contract.ContractNotFoundException;
 import sh.stubborn.oss.environment.DeploymentNotFoundException;
 import sh.stubborn.oss.environment.EnvironmentAlreadyExistsException;
@@ -82,6 +84,20 @@ public class GlobalExceptionHandler {
 	ResponseEntity<ErrorResponse> handleContractConflict(ContractAlreadyExistsException ex) {
 		return ResponseEntity.status(HttpStatus.CONFLICT)
 			.body(ErrorResponse.of("CONTRACT_ALREADY_EXISTS",
+					ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName(), getTraceId()));
+	}
+
+	@ExceptionHandler(ContractFileNotFoundException.class)
+	ResponseEntity<ErrorResponse> handleContractFileNotFound(ContractFileNotFoundException ex) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+			.body(ErrorResponse.of("CONTRACT_FILE_NOT_FOUND",
+					ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName(), getTraceId()));
+	}
+
+	@ExceptionHandler(ContractFileAlreadyExistsException.class)
+	ResponseEntity<ErrorResponse> handleContractFileConflict(ContractFileAlreadyExistsException ex) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+			.body(ErrorResponse.of("CONTRACT_FILE_ALREADY_EXISTS",
 					ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName(), getTraceId()));
 	}
 

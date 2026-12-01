@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -56,6 +58,10 @@ import org.springframework.web.client.RestClient;
 class BrokerStubDownloader implements StubDownloader {
 
 	private static final Logger log = LoggerFactory.getLogger(BrokerStubDownloader.class);
+
+	private static final int CONTRACTS_PAGE_SIZE = 100;
+
+	private static final int FILES_PAGE_SIZE = 100;
 
 	private final RestClient restClient;
 
@@ -99,43 +105,11 @@ class BrokerStubDownloader implements StubDownloader {
 			return null;
 		}
 		log.info("Downloading contracts from broker for {}:{}", appName, version);
-		ResponseEntity<String> response = this.restClient.get()
-			.uri("/api/v1/applications/{app}/versions/{ver}/contracts", appName, version)
-			.retrieve()
-			.toEntity(String.class);
-		HttpStatusCode status = response.getStatusCode();
-		if (status.value() == HttpStatus.NOT_FOUND.value()) {
-			// The broker returns 404 (e.g. {"code":"APPLICATION_NOT_FOUND"}) when the app
-			// or version is unknown. Treat it as "no stubs available" so the stub runner
-			// can decide (fail fast per stubs-mode, or skip) instead of failing context
-			// loading with a misleading "unexpected response format" error.
-			log.warn("Broker has no stubs for {}:{} (application or version not found)", appName, version);
-			return null;
-		}
-		if (status.isError()) {
-			throw new IllegalStateException("Broker returned " + status.value() + " for " + appName + ":" + version
-					+ ": " + response.getBody());
-		}
-		String json = response.getBody();
-		if (json == null || json.isBlank()) {
-			log.warn("No contracts found for {}:{}", appName, version);
+		List<Map<String, Object>> contracts = fetchContracts(appName, version);
+		if (contracts == null) {
 			return null;
 		}
 		recordDependencyOn(appName);
-		List<Map<String, Object>> contracts;
-		try {
-			Map<String, Object> page = this.objectMapper.readValue(json, Map.class);
-			Object content = page.get("content");
-			if (!(content instanceof List)) {
-				log.error("Unexpected response format from broker (missing 'content' field): {}", json);
-				throw new IllegalStateException("Broker returned unexpected response format: " + json);
-			}
-			contracts = (List<Map<String, Object>>) content;
-		}
-		catch (JacksonException ex) {
-			log.error("Failed to parse contracts JSON from broker (response was: {})", json, ex);
-			throw new IllegalStateException("Broker returned invalid JSON for contracts: " + json, ex);
-		}
 		if (contracts.isEmpty()) {
 			log.warn("Empty contracts list for {}:{}", appName, version);
 			return null;
@@ -146,12 +120,20 @@ class BrokerStubDownloader implements StubDownloader {
 			Files.createDirectories(contractsDir);
 			Path mappingsDir = tempDir.resolve("mappings");
 			Files.createDirectories(mappingsDir);
+			// Referenced files first: converting a contract resolves its bodyFromFile
+			// (and schemaFromFile) relative to the contract file.
+			writeReferencedFiles(appName, version, contractsDir);
 			for (Map<String, Object> contract : contracts) {
 				String name = (String) contract.get("contractName");
 				String content = (String) contract.get("content");
-				if (name != null && content != null) {
-					Path contractFile = contractsDir
-						.resolve(contractFileName(name, (String) contract.get("contentType")));
+				if (name == null || content == null) {
+					continue;
+				}
+				// A contract name that resolves outside the contracts directory is
+				// skipped, as a referenced file's path is.
+				Path contractFile = insideOf(contractsDir,
+						contractFileName(name, (String) contract.get("contentType")));
+				if (contractFile != null) {
 					// contractName may carry a subdirectory (e.g.
 					// "order/shouldCreateOrder"), so
 					// create the parent directory before writing the nested contract
@@ -172,6 +154,140 @@ class BrokerStubDownloader implements StubDownloader {
 		catch (IOException ex) {
 			throw new IllegalStateException("Failed to write contracts to temp directory", ex);
 		}
+	}
+
+	/**
+	 * Downloads every page of the files the version's contracts reference and writes each
+	 * under the contracts directory at its path. A broker without the files endpoint
+	 * (404) or one that fails to answer leaves the stubs without them: contracts that
+	 * reference no file still work.
+	 */
+	@SuppressWarnings("unchecked")
+	private void writeReferencedFiles(String appName, String version, Path contractsDir) throws IOException {
+		int page = 0;
+		boolean last = false;
+		while (!last) {
+			ResponseEntity<String> response = this.restClient.get()
+				.uri("/api/v1/applications/{app}/versions/{ver}/files?page={page}&size={size}", appName, version, page,
+						FILES_PAGE_SIZE)
+				.retrieve()
+				.toEntity(String.class);
+			String json = response.getBody();
+			if (response.getStatusCode().isError() || json == null || json.isBlank()) {
+				if (response.getStatusCode().value() != HttpStatus.NOT_FOUND.value()) {
+					log.warn("Could not download referenced files for {}:{} (HTTP {})", appName, version,
+							response.getStatusCode().value());
+				}
+				return;
+			}
+			Map<String, Object> body;
+			try {
+				body = this.objectMapper.readValue(json, Map.class);
+			}
+			catch (JacksonException ex) {
+				log.warn("Broker returned invalid JSON for referenced files of {}:{}", appName, version, ex);
+				return;
+			}
+			if (!(body.get("content") instanceof List<?> files)) {
+				return;
+			}
+			for (Object item : files) {
+				if (item instanceof Map<?, ?> file && file.get("path") instanceof String path
+						&& file.get("content") instanceof String content) {
+					writeReferencedFile(contractsDir, path, content);
+				}
+			}
+			last = files.isEmpty() || !Boolean.FALSE.equals(body.get("last"));
+			page++;
+		}
+	}
+
+	private static void writeReferencedFile(Path contractsDir, String path, String base64Content) throws IOException {
+		Path target = insideOf(contractsDir, path);
+		if (target == null) {
+			return;
+		}
+		Path parent = target.getParent();
+		if (parent != null) {
+			Files.createDirectories(parent);
+		}
+		try {
+			Files.write(target, Base64.getDecoder().decode(base64Content));
+		}
+		catch (IllegalArgumentException ex) {
+			log.warn("Ignoring broker file [{}]: its content is not valid Base64", path);
+		}
+	}
+
+	/**
+	 * Resolves a broker-supplied relative path under the given directory, or returns
+	 * {@code null} (and warns) when it would land outside it.
+	 */
+	static @Nullable Path insideOf(Path directory, String relativePath) {
+		Path root = directory.toAbsolutePath().normalize();
+		Path target = root.resolve(relativePath).normalize();
+		if (!target.startsWith(root) || target.equals(root)) {
+			log.warn("Ignoring broker path [{}]: it resolves outside {}", relativePath, root);
+			return null;
+		}
+		return target;
+	}
+
+	/**
+	 * Every contract of the version, fetched page by page until the broker reports the
+	 * last one. Returns {@code null} when the broker has no stubs to offer: the
+	 * application or version is unknown (404), or the first page is empty-bodied.
+	 */
+	@SuppressWarnings("unchecked")
+	private @Nullable List<Map<String, Object>> fetchContracts(String appName, String version) {
+		List<Map<String, Object>> contracts = new ArrayList<>();
+		int page = 0;
+		boolean last = false;
+		while (!last) {
+			ResponseEntity<String> response = this.restClient.get()
+				.uri("/api/v1/applications/{app}/versions/{ver}/contracts?page={page}&size={size}", appName, version,
+						page, CONTRACTS_PAGE_SIZE)
+				.retrieve()
+				.toEntity(String.class);
+			HttpStatusCode status = response.getStatusCode();
+			if (page == 0 && status.value() == HttpStatus.NOT_FOUND.value()) {
+				// The broker returns 404 (e.g. {"code":"APPLICATION_NOT_FOUND"}) when the
+				// app or version is unknown. Treat it as "no stubs available" so the stub
+				// runner can decide (fail fast per stubs-mode, or skip) instead of
+				// failing
+				// context loading with a misleading "unexpected response format" error.
+				log.warn("Broker has no stubs for {}:{} (application or version not found)", appName, version);
+				return null;
+			}
+			if (status.isError()) {
+				throw new IllegalStateException("Broker returned " + status.value() + " for " + appName + ":" + version
+						+ " (contracts page " + page + "): " + response.getBody());
+			}
+			String json = response.getBody();
+			if (json == null || json.isBlank()) {
+				if (page == 0) {
+					log.warn("No contracts found for {}:{}", appName, version);
+					return null;
+				}
+				break;
+			}
+			Map<String, Object> body;
+			try {
+				body = this.objectMapper.readValue(json, Map.class);
+			}
+			catch (JacksonException ex) {
+				log.error("Failed to parse contracts JSON from broker (response was: {})", json, ex);
+				throw new IllegalStateException("Broker returned invalid JSON for contracts: " + json, ex);
+			}
+			if (!(body.get("content") instanceof List<?> content)) {
+				log.error("Unexpected response format from broker (missing 'content' field): {}", json);
+				throw new IllegalStateException("Broker returned unexpected response format: " + json);
+			}
+			contracts.addAll((List<Map<String, Object>>) content);
+			last = content.isEmpty() || !Boolean.FALSE.equals(body.get("last"));
+			page++;
+		}
+		return contracts;
 	}
 
 	/**

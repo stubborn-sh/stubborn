@@ -4,6 +4,8 @@ import type {
   UpdateApplicationRequest,
   ContractResponse,
   PublishContractRequest,
+  ContractFileResponse,
+  PublishContractFileRequest,
   VerificationResponse,
   RecordVerificationRequest,
   EnvironmentResponse,
@@ -133,6 +135,46 @@ export class BrokerClient {
     await this.delete(
       `/applications/${enc(applicationName)}/versions/${enc(version)}/contracts/${enc(contractName)}`,
     );
+  }
+
+  // ── Contract files ────────────────────────────────────────────────────
+
+  async listContractFiles(
+    applicationName: string,
+    version: string,
+    params?: PageParams,
+  ): Promise<Page<ContractFileResponse>> {
+    const query = this.buildPageQuery(params);
+    return this.get<Page<ContractFileResponse>>(
+      `${contractFilesPath(applicationName, version)}?${query}`,
+    );
+  }
+
+  /** Get a contract file by its path; the path keeps its `/`, each segment URL-encoded. */
+  async getContractFile(
+    applicationName: string,
+    version: string,
+    path: string,
+  ): Promise<ContractFileResponse> {
+    return this.get<ContractFileResponse>(
+      `${contractFilesPath(applicationName, version)}/${encPath(path)}`,
+    );
+  }
+
+  /**
+   * Publish a file a contract references. Fails with a {@link BrokerConflictError} when a file
+   * with this path was already published for the version.
+   */
+  async publishContractFile(
+    applicationName: string,
+    version: string,
+    request: PublishContractFileRequest,
+  ): Promise<ContractFileResponse> {
+    return this.post<ContractFileResponse>(contractFilesPath(applicationName, version), request);
+  }
+
+  async deleteContractFile(applicationName: string, version: string, path: string): Promise<void> {
+    await this.delete(`${contractFilesPath(applicationName, version)}/${encPath(path)}`);
   }
 
   // ── Verifications ─────────────────────────────────────────────────────
@@ -433,4 +475,13 @@ export class BrokerClient {
 
 function enc(value: string): string {
   return encodeURIComponent(value);
+}
+
+/** A `/`-separated path with each segment URL-encoded and the separators kept. */
+function encPath(path: string): string {
+  return path.split("/").map(enc).join("/");
+}
+
+function contractFilesPath(applicationName: string, version: string): string {
+  return `/applications/${enc(applicationName)}/versions/${enc(version)}/files`;
 }

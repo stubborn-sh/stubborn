@@ -53,6 +53,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "PUBLISHER")
 class ContractContractTest {
 
+	/**
+	 * A contract the publisher tests publish together with the schema file it references.
+	 */
+	static final String BOOK_RETURNED = "metadata:\n  kafka:\n    avro:\n      schemaFromFile: avro/Book.avsc\n";
+
 	@Autowired
 	MockMvc mockMvc;
 
@@ -110,6 +115,53 @@ class ContractContractTest {
 			.andExpect(status().isConflict())
 			.andExpect(jsonPath("$.code").value("CONTRACT_ALREADY_EXISTS"))
 			.andDo(contractDocument("publish-contract-conflict"));
+	}
+
+	@Test
+	void should_publish_contract_referencing_a_schema_file() throws Exception {
+		// given
+		Contract contract = Contract.create(UUID.randomUUID(), "1.0.0", "book-returned", BOOK_RETURNED,
+				"application/x-spring-cloud-contract+yaml");
+		given(this.contractService.publish("order-service", "1.0.0", "book-returned", BOOK_RETURNED,
+				"application/x-spring-cloud-contract+yaml", null))
+			.willReturn(contract);
+
+		// when/then
+		this.mockMvc
+			.perform(post("/api/v1/applications/order-service/versions/1.0.0/contracts")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{
+						  "contractName": "book-returned",
+						  "content": "%s",
+						  "contentType": "application/x-spring-cloud-contract+yaml"
+						}
+						""".formatted(BOOK_RETURNED.replace("\n", "\\n"))))
+			.andExpect(status().isCreated())
+			.andDo(contractDocument("publish-contract-referencing-file"));
+	}
+
+	@Test
+	void should_return_409_when_contract_referencing_a_schema_file_already_exists() throws Exception {
+		// given
+		given(this.contractService.publish("existing-service", "1.0.0", "book-returned", BOOK_RETURNED,
+				"application/x-spring-cloud-contract+yaml", null))
+			.willThrow(new ContractAlreadyExistsException("existing-service", "1.0.0", "book-returned"));
+
+		// when/then
+		this.mockMvc
+			.perform(post("/api/v1/applications/existing-service/versions/1.0.0/contracts")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{
+						  "contractName": "book-returned",
+						  "content": "%s",
+						  "contentType": "application/x-spring-cloud-contract+yaml"
+						}
+						""".formatted(BOOK_RETURNED.replace("\n", "\\n"))))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("CONTRACT_ALREADY_EXISTS"))
+			.andDo(contractDocument("publish-contract-referencing-file-conflict"));
 	}
 
 	@Test

@@ -24,7 +24,22 @@ import java.util.List;
  * @param publishedCount number of contracts newly published
  * @param skippedCount number of contracts skipped (already existed)
  * @param contractNames names of all contracts processed
+ * @param publishedFileCount number of referenced files newly uploaded
+ * @param skippedFileCount number of referenced files skipped (already existed)
+ * @param filePaths paths of all referenced files processed
  */
-public record PublishSummary(PublishResult appResult, int publishedCount, int skippedCount,
-		List<String> contractNames) {
+public record PublishSummary(PublishResult appResult, int publishedCount, int skippedCount, List<String> contractNames,
+		int publishedFileCount, int skippedFileCount, List<String> filePaths) {
+
+	/**
+	 * A summary of a publishing operation that uploaded no referenced files.
+	 * @param appResult whether the application was newly created or already existed
+	 * @param publishedCount number of contracts newly published
+	 * @param skippedCount number of contracts skipped (already existed)
+	 * @param contractNames names of all contracts processed
+	 */
+	public PublishSummary(PublishResult appResult, int publishedCount, int skippedCount, List<String> contractNames) {
+		this(appResult, publishedCount, skippedCount, contractNames, 0, 0, List.of());
+	}
+
 }

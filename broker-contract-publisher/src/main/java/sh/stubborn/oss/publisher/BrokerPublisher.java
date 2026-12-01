@@ -15,12 +15,10 @@
  */
 package sh.stubborn.oss.publisher;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -59,8 +57,11 @@ public final class BrokerPublisher {
 	}
 
 	/**
-	 * Publishes all contract files found in the given directory to the broker.
-	 * Auto-registers the application if it does not already exist.
+	 * Publishes all contract files found in the given directory to the broker, followed
+	 * by the files their YAML references relative to themselves ({@code bodyFromFile},
+	 * {@code bodyFromFileAsBytes}, {@code fileContentFromFileAsBytes},
+	 * {@code kafka.avro.schemaFromFile}). Auto-registers the application if it does not
+	 * already exist.
 	 * @param applicationName broker application name
 	 * @param applicationVersion version to publish contracts under
 	 * @param contractsDirectory directory containing contract files
@@ -71,56 +72,46 @@ public final class BrokerPublisher {
 	public PublishSummary publish(String applicationName, String applicationVersion, Path contractsDirectory,
 			@Nullable String description, String owner) {
 		log.info("Publishing contracts for {}:{} from {}", applicationName, applicationVersion, contractsDirectory);
+		// Scan first, so a contract with a broken file reference publishes nothing
+		ContractScanner.Result scanned = Files.isDirectory(contractsDirectory)
+				? ContractScanner.scan(contractsDirectory) : null;
 		PublishResult appResult = this.delegate.registerApplication(applicationName, description, owner);
-		List<ContractFile> contracts = scanContracts(contractsDirectory);
-		if (contracts.isEmpty()) {
+		if (scanned == null) {
+			log.warn("Contracts directory does not exist: {}", contractsDirectory);
+			return new PublishSummary(appResult, 0, 0, List.of());
+		}
+		if (scanned.contracts().isEmpty()) {
 			log.warn("No contract files found in {}", contractsDirectory);
 			return new PublishSummary(appResult, 0, 0, List.of());
 		}
 		int published = 0;
 		int skipped = 0;
 		List<String> names = new ArrayList<>();
-		for (ContractFile contract : contracts) {
+		for (ContractFile contract : scanned.contracts()) {
 			names.add(contract.name());
-			PublishResult result = this.delegate.publishContract(applicationName, applicationVersion, contract);
-			if (result == PublishResult.CREATED) {
+			if (this.delegate.publishContract(applicationName, applicationVersion, contract) == PublishResult.CREATED) {
 				published++;
 			}
 			else {
 				skipped++;
 			}
 		}
-		log.info("Published {} contracts ({} skipped) for {}:{}", published, skipped, applicationName,
-				applicationVersion);
-		return new PublishSummary(appResult, published, skipped, List.copyOf(names));
-	}
-
-	private static List<ContractFile> scanContracts(Path directory) {
-		if (!Files.isDirectory(directory)) {
-			log.warn("Contracts directory does not exist: {}", directory);
-			return List.of();
+		int publishedFiles = 0;
+		int skippedFiles = 0;
+		List<String> paths = new ArrayList<>();
+		for (ReferencedFile file : scanned.files()) {
+			paths.add(file.path());
+			if (this.delegate.publishFile(applicationName, applicationVersion, file) == PublishResult.CREATED) {
+				publishedFiles++;
+			}
+			else {
+				skippedFiles++;
+			}
 		}
-		List<ContractFile> contracts = new ArrayList<>();
-		try (Stream<Path> walk = Files.walk(directory)) {
-			walk.filter(Files::isRegularFile).sorted().forEach(file -> {
-				String filename = file.getFileName().toString();
-				String contentType = ContractContentType.fromExtension(filename);
-				if (contentType != null) {
-					try {
-						String content = Files.readString(file);
-						String name = ContractContentType.stripExtension(filename);
-						contracts.add(new ContractFile(name, content, contentType));
-					}
-					catch (IOException ex) {
-						throw new BrokerPublishException("Failed to read contract file: " + file, ex);
-					}
-				}
-			});
-		}
-		catch (IOException ex) {
-			throw new BrokerPublishException("Failed to scan contracts directory: " + directory, ex);
-		}
-		return contracts;
+		log.info("Published {} contracts ({} skipped) and {} referenced files ({} skipped) for {}:{}", published,
+				skipped, publishedFiles, skippedFiles, applicationName, applicationVersion);
+		return new PublishSummary(appResult, published, skipped, List.copyOf(names), publishedFiles, skippedFiles,
+				List.copyOf(paths));
 	}
 
 }
