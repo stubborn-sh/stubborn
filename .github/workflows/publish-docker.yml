@@ -1,10 +1,27 @@
 name: Publish Docker Image
+
+# Publishes mgrzejszczak/stubborn:<version> and :latest as multi-arch images
+# (linux/amd64 + linux/arm64). Each architecture is built natively on its own
+# runner — buildpacks under QEMU emulation are slow and flaky — and pushed as
+# <version>-<arch>. The manifest job then stitches those into one multi-arch
+# manifest list under <version> and latest, so `docker pull` picks the right
+# variant for the host.
+#
+# Run on its own (workflow_dispatch) to (re)publish an existing tag, or from
+# release.yml (workflow_call) as part of a release.
+
 on:
   workflow_dispatch:
     inputs:
       version:
         description: 'Version to build and push (e.g., 0.2.0) — must be an existing git tag v<version>'
         required: true
+  workflow_call:
+    inputs:
+      version:
+        description: 'Version to build and push (e.g., 0.2.0) — must be an existing git tag v<version>'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -14,9 +31,17 @@ env:
   JAVA_DISTRIBUTION: 'liberica'
 
 jobs:
-  docker:
-    name: Docker image
-    runs-on: ubuntu-latest
+  image:
+    name: Docker image (${{ matrix.arch }})
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -35,10 +60,29 @@ jobs:
         # docker.io/<user>/stubborn:<version> directly. `-DskipStubs=true` skips the
         # RestDocs `stubs-jar` assembly (also on pre-integration-test), which fails with
         # "archive cannot be empty" when snippets are absent under `-DskipTests`.
-        run: ./mvnw install -pl broker -am -DskipTests -DskipStubs=true
+        # imagePlatform pins the buildpack builder and run image to this runner's
+        # architecture instead of relying on the daemon's default.
+        run: >-
+          ./mvnw install -pl broker -am -DskipTests -DskipStubs=true -B
+          -Dspring-boot.build-image.imagePlatform=linux/${{ matrix.arch }}
 
       - name: Log in to Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
 
-      - name: Tag and push Docker images
-        run: scripts/release/push-docker-images.sh "${{ inputs.version }}"
+      - name: Push ${{ matrix.arch }} image
+        run: scripts/release/push-docker-arch-image.sh "${{ inputs.version }}" "${{ matrix.arch }}"
+
+  manifest:
+    name: Multi-arch manifest
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: "v${{ inputs.version }}"
+
+      - name: Log in to Docker Hub
+        run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+      - name: Create and verify version + latest manifests
+        run: scripts/release/publish-docker-manifest.sh "${{ inputs.version }}"
