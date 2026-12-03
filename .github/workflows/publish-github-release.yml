@@ -29,8 +29,9 @@ jobs:
           distribution: ${{ env.JAVA_DISTRIBUTION }}
           cache: maven
 
-      - name: Build broker exec JAR
-        run: ./mvnw package -pl broker -am -DskipTests -DskipStubs=true
+      # The runnable jars are not deployed to Maven Central; the GitHub Release carries them.
+      - name: Build broker and stub runner exec JARs
+        run: ./mvnw package -pl broker,stub-runner -am -DskipTests -DskipStubs=true
 
       - name: Create GitHub Release with assets
         # Inlined (rather than calling scripts/release/create-github-release.sh) so this
@@ -43,9 +44,16 @@ jobs:
           set -euo pipefail
           JAR="broker/target/stubborn-broker-${VERSION}-exec.jar"
           if [ ! -f "$JAR" ]; then echo "::error::exec jar not found: $JAR"; exit 1; fi
+          ASSETS=("$JAR")
+          # Tags from before the stub runner had an -exec.jar publish only the broker's.
+          STUB_RUNNER_JAR="stub-runner/target/stubborn-stub-runner-${VERSION}-exec.jar"
+          if [ -f "$STUB_RUNNER_JAR" ]; then ASSETS+=("$STUB_RUNNER_JAR"); fi
 
           CHECKSUMS="stubborn-${VERSION}-checksums.txt"
-          ( cd "$(dirname "$JAR")" && sha256sum "$(basename "$JAR")" ) > "$CHECKSUMS"
+          : > "$CHECKSUMS"
+          for asset in "${ASSETS[@]}"; do
+            ( cd "$(dirname "$asset")" && sha256sum "$(basename "$asset")" ) >> "$CHECKSUMS"
+          done
 
           NOTES_FILE="$(mktemp)"
           cat > "$NOTES_FILE" <<EOF
@@ -64,19 +72,22 @@ jobs:
           java -jar stubborn-broker-${VERSION}-exec.jar
           \`\`\`
 
+          The stub runner's standalone JAR (stubborn-stub-runner-${VERSION}-exec.jar), when
+          attached below, runs with \`java -jar\` the same way.
+
           Maven artifacts: [Maven Central](https://central.sonatype.com/namespace/sh.stubborn) &middot; NPM packages: [@stubborn-sh](https://www.npmjs.com/org/stubborn-sh)
           EOF
 
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
             echo "Release v${VERSION} exists — refreshing assets."
-            gh release upload "v${VERSION}" "$JAR" "$CHECKSUMS" --clobber
+            gh release upload "v${VERSION}" "${ASSETS[@]}" "$CHECKSUMS" --clobber
           else
             gh release create "v${VERSION}" \
               --title "v${VERSION}" \
               --notes-file "$NOTES_FILE" \
               --generate-notes \
               --verify-tag \
-              "$JAR" "$CHECKSUMS"
+              "${ASSETS[@]}" "$CHECKSUMS"
           fi
 
       - name: Announce the release on stubborn.sh

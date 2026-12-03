@@ -187,8 +187,9 @@ jobs:
           distribution: ${{ env.JAVA_DISTRIBUTION }}
           cache: maven
 
-      - name: Build broker exec JAR
-        run: ./mvnw package -pl broker -am -DskipTests -DskipStubs=true
+      # The runnable jars are not deployed to Maven Central; the GitHub Release carries them.
+      - name: Build broker and stub runner exec JARs
+        run: ./mvnw package -pl broker,stub-runner -am -DskipTests -DskipStubs=true
 
       - name: Create GitHub Release with assets
         env:

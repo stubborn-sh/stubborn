@@ -292,6 +292,10 @@
 						</goals>
 						<configuration>
 							<classifier>exec</classifier>
+							<!-- The runnable jar (~130 MB) stays in target/ for the GitHub Release,
+							     the Docker image and fly.io, and is not deployed to Maven Central:
+							     it counted against the organization's monthly release size limit. -->
+							<attach>false</attach>
 						</configuration>
 					</execution>
 					<execution>
