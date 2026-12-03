@@ -50,6 +50,19 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>repackage</id>
+						<configuration>
+							<!-- The runnable jar (~105 MB) goes to target/ as -exec.jar for the
+							     GitHub Release, and is not deployed to Maven Central: it counted
+							     against the organization's monthly release size limit. Central
+							     gets the plain jar. -->
+							<classifier>exec</classifier>
+							<attach>false</attach>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
