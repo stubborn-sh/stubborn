@@ -1034,6 +1034,12 @@ components:
         updatedAt:
           type: string
           format: date-time
+        latestVersion:
+          type: string
+          nullable: true
+          description: >-
+            Version of the most recently published contract (by publish time). Set only by
+            GET /api/v1/applications/{name}; null when the application has no contracts.
 
     ApplicationPage:
       type: object

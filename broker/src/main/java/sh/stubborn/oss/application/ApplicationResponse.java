@@ -21,11 +21,15 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 record ApplicationResponse(UUID id, String name, @Nullable String description, String owner, String mainBranch,
-		@Nullable String repositoryUrl, Instant createdAt, Instant updatedAt) {
+		@Nullable String repositoryUrl, Instant createdAt, Instant updatedAt, @Nullable String latestVersion) {
 
 	static ApplicationResponse from(Application app) {
+		return from(app, null);
+	}
+
+	static ApplicationResponse from(Application app, @Nullable String latestVersion) {
 		return new ApplicationResponse(app.getId(), app.getName(), app.getDescription(), app.getOwner(),
-				app.getMainBranch(), app.getRepositoryUrl(), app.getCreatedAt(), app.getUpdatedAt());
+				app.getMainBranch(), app.getRepositoryUrl(), app.getCreatedAt(), app.getUpdatedAt(), latestVersion);
 	}
 
 }

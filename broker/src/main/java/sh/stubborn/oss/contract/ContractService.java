@@ -147,6 +147,10 @@ public class ContractService {
 		return this.contractRepository.findDistinctVersionsByApplicationId(applicationId);
 	}
 
+	public @Nullable String findLatestVersion(UUID applicationId) {
+		return this.contractRepository.findLatestVersionByApplicationId(applicationId).orElse(null);
+	}
+
 	public List<String> findDistinctTopicNames() {
 		return this.contractTopicRepository.findDistinctTopicNames();
 	}

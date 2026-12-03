@@ -122,4 +122,22 @@ class ContractRepositoryTest {
 		assertThat(v2Contracts).hasSize(1);
 	}
 
+	@Test
+	void should_find_latest_version_by_publish_time_not_string_order() {
+		// given
+		this.contractRepository.saveAndFlush(Contract.create(this.applicationId, "1.0.0-fff", "older", "c", "yaml"));
+		this.contractRepository.saveAndFlush(Contract.create(this.applicationId, "1.0.0-aaa", "newer", "c", "yaml"));
+
+		// when
+		Optional<String> latest = this.contractRepository.findLatestVersionByApplicationId(this.applicationId);
+
+		// then
+		assertThat(latest).contains("1.0.0-aaa");
+	}
+
+	@Test
+	void should_find_no_latest_version_without_contracts() {
+		assertThat(this.contractRepository.findLatestVersionByApplicationId(this.applicationId)).isEmpty();
+	}
+
 }

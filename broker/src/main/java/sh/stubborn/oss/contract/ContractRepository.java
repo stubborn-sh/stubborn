@@ -34,6 +34,9 @@ interface ContractRepository extends JpaRepository<Contract, UUID> {
 	@Query("SELECT DISTINCT c.version FROM Contract c WHERE c.applicationId = :appId ORDER BY c.version")
 	List<String> findDistinctVersionsByApplicationId(@Param("appId") UUID appId);
 
+	@Query("SELECT c.version FROM Contract c WHERE c.applicationId = :appId ORDER BY c.createdAt DESC LIMIT 1")
+	Optional<String> findLatestVersionByApplicationId(@Param("appId") UUID appId);
+
 	Optional<Contract> findByApplicationIdAndVersionAndContractName(UUID applicationId, String version,
 			String contractName);
 
