@@ -22,5 +22,10 @@ import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
 
 record CleanupRequest(@Nullable String applicationName, @NotNull @Min(1) Integer keepLatestVersions,
-		List<String> protectedEnvironments) {
+		@Nullable List<String> protectedEnvironments) {
+
+	@Override
+	public List<String> protectedEnvironments() {
+		return (this.protectedEnvironments != null) ? this.protectedEnvironments : List.of();
+	}
 }

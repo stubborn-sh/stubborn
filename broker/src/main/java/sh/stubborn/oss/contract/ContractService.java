@@ -133,6 +133,14 @@ public class ContractService {
 		return findByApplicationAndBranch(applicationName, branch).stream().map(ContractInfo::from).toList();
 	}
 
+	public List<ContractInfo> findInfoOnBranchOrUnbranchedNewestFirst(String applicationName, String branch) {
+		UUID applicationId = this.applicationService.findIdByName(applicationName);
+		return this.contractRepository.findOnBranchOrUnbranchedNewestFirst(applicationId, branch)
+			.stream()
+			.map(ContractInfo::from)
+			.toList();
+	}
+
 	public List<ContractInfo> findInfoByApplicationAndVersion(String applicationName, String version) {
 		return findByApplicationAndVersion(applicationName, version).stream().map(ContractInfo::from).toList();
 	}
