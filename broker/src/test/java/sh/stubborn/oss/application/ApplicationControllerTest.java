@@ -147,6 +147,19 @@ class ApplicationControllerTest {
 	}
 
 	@Test
+	void should_expose_latest_version_of_application() throws Exception {
+		// given
+		Application app = Application.create("order-service", "Manages orders", "team-commerce");
+		given(this.applicationService.findByName("order-service")).willReturn(app);
+		given(this.contractService.findLatestVersion(app.getId())).willReturn("1.0.0-aaa");
+
+		// when/then
+		this.mockMvc.perform(get("/api/v1/applications/order-service"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.latestVersion").value("1.0.0-aaa"));
+	}
+
+	@Test
 	void should_return_404_when_application_not_found() throws Exception {
 		// given
 		given(this.applicationService.findByName("nonexistent"))

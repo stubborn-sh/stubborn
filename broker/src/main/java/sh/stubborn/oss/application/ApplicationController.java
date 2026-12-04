@@ -74,7 +74,7 @@ class ApplicationController {
 	@GetMapping("/{name}")
 	ResponseEntity<ApplicationResponse> getByName(@PathVariable String name) {
 		Application app = this.applicationService.findByName(name);
-		return ResponseEntity.ok(ApplicationResponse.from(app));
+		return ResponseEntity.ok(ApplicationResponse.from(app, this.contractService.findLatestVersion(app.getId())));
 	}
 
 	@GetMapping("/{name}/versions")
