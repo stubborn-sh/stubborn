@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.AbstractMap;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -56,6 +57,8 @@ import org.springframework.web.client.RestClient;
 class BrokerStubDownloader implements StubDownloader {
 
 	private static final Logger log = LoggerFactory.getLogger(BrokerStubDownloader.class);
+
+	private static final int CONTRACTS_PAGE_SIZE = 100;
 
 	private final RestClient restClient;
 
@@ -99,43 +102,11 @@ class BrokerStubDownloader implements StubDownloader {
 			return null;
 		}
 		log.info("Downloading contracts from broker for {}:{}", appName, version);
-		ResponseEntity<String> response = this.restClient.get()
-			.uri("/api/v1/applications/{app}/versions/{ver}/contracts", appName, version)
-			.retrieve()
-			.toEntity(String.class);
-		HttpStatusCode status = response.getStatusCode();
-		if (status.value() == HttpStatus.NOT_FOUND.value()) {
-			// The broker returns 404 (e.g. {"code":"APPLICATION_NOT_FOUND"}) when the app
-			// or version is unknown. Treat it as "no stubs available" so the stub runner
-			// can decide (fail fast per stubs-mode, or skip) instead of failing context
-			// loading with a misleading "unexpected response format" error.
-			log.warn("Broker has no stubs for {}:{} (application or version not found)", appName, version);
-			return null;
-		}
-		if (status.isError()) {
-			throw new IllegalStateException("Broker returned " + status.value() + " for " + appName + ":" + version
-					+ ": " + response.getBody());
-		}
-		String json = response.getBody();
-		if (json == null || json.isBlank()) {
-			log.warn("No contracts found for {}:{}", appName, version);
+		List<Map<String, Object>> contracts = fetchContracts(appName, version);
+		if (contracts == null) {
 			return null;
 		}
 		recordDependencyOn(appName);
-		List<Map<String, Object>> contracts;
-		try {
-			Map<String, Object> page = this.objectMapper.readValue(json, Map.class);
-			Object content = page.get("content");
-			if (!(content instanceof List)) {
-				log.error("Unexpected response format from broker (missing 'content' field): {}", json);
-				throw new IllegalStateException("Broker returned unexpected response format: " + json);
-			}
-			contracts = (List<Map<String, Object>>) content;
-		}
-		catch (JacksonException ex) {
-			log.error("Failed to parse contracts JSON from broker (response was: {})", json, ex);
-			throw new IllegalStateException("Broker returned invalid JSON for contracts: " + json, ex);
-		}
 		if (contracts.isEmpty()) {
 			log.warn("Empty contracts list for {}:{}", appName, version);
 			return null;
@@ -172,6 +143,63 @@ class BrokerStubDownloader implements StubDownloader {
 		catch (IOException ex) {
 			throw new IllegalStateException("Failed to write contracts to temp directory", ex);
 		}
+	}
+
+	/**
+	 * Every contract of the version, fetched page by page until the broker reports the
+	 * last one. Returns {@code null} when the broker has no stubs to offer: the
+	 * application or version is unknown (404), or the first page is empty-bodied.
+	 */
+	@SuppressWarnings("unchecked")
+	private @Nullable List<Map<String, Object>> fetchContracts(String appName, String version) {
+		List<Map<String, Object>> contracts = new ArrayList<>();
+		int page = 0;
+		boolean last = false;
+		while (!last) {
+			ResponseEntity<String> response = this.restClient.get()
+				.uri("/api/v1/applications/{app}/versions/{ver}/contracts?page={page}&size={size}", appName, version,
+						page, CONTRACTS_PAGE_SIZE)
+				.retrieve()
+				.toEntity(String.class);
+			HttpStatusCode status = response.getStatusCode();
+			if (page == 0 && status.value() == HttpStatus.NOT_FOUND.value()) {
+				// The broker returns 404 (e.g. {"code":"APPLICATION_NOT_FOUND"}) when the
+				// app or version is unknown. Treat it as "no stubs available" so the stub
+				// runner can decide (fail fast per stubs-mode, or skip) instead of
+				// failing
+				// context loading with a misleading "unexpected response format" error.
+				log.warn("Broker has no stubs for {}:{} (application or version not found)", appName, version);
+				return null;
+			}
+			if (status.isError()) {
+				throw new IllegalStateException("Broker returned " + status.value() + " for " + appName + ":" + version
+						+ " (contracts page " + page + "): " + response.getBody());
+			}
+			String json = response.getBody();
+			if (json == null || json.isBlank()) {
+				if (page == 0) {
+					log.warn("No contracts found for {}:{}", appName, version);
+					return null;
+				}
+				break;
+			}
+			Map<String, Object> body;
+			try {
+				body = this.objectMapper.readValue(json, Map.class);
+			}
+			catch (JacksonException ex) {
+				log.error("Failed to parse contracts JSON from broker (response was: {})", json, ex);
+				throw new IllegalStateException("Broker returned invalid JSON for contracts: " + json, ex);
+			}
+			if (!(body.get("content") instanceof List<?> content)) {
+				log.error("Unexpected response format from broker (missing 'content' field): {}", json);
+				throw new IllegalStateException("Broker returned unexpected response format: " + json);
+			}
+			contracts.addAll((List<Map<String, Object>>) content);
+			last = content.isEmpty() || !Boolean.FALSE.equals(body.get("last"));
+			page++;
+		}
+		return contracts;
 	}
 
 	/**

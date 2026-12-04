@@ -16,6 +16,7 @@
 package sh.stubborn.oss.stubdownloader;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 
@@ -37,7 +38,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -116,6 +116,47 @@ class BrokerStubDownloaderTest {
 		File mappingsDir = new File(tempDir, "mappings");
 		assertThat(mappingsDir).isDirectory();
 		assertThat(mappingsDir.listFiles()).isNotEmpty();
+	}
+
+	@Test
+	void should_download_every_page_of_contracts() {
+		// given
+		stubContractsPage(0, false, "get-order", "/orders/1");
+		stubContractsPage(1, true, "get-invoice", "/invoices/1");
+
+		// when
+		Map.@Nullable Entry<StubConfiguration, File> result = downloader().downloadAndUnpackStubJar(config());
+
+		// then
+		Path tempDir = Objects.requireNonNull(result).getValue().toPath();
+		assertThat(tempDir.resolve("contracts/get-order.yaml")).exists();
+		assertThat(tempDir.resolve("contracts/get-invoice.yaml")).exists();
+		assertThat(tempDir.resolve("mappings/get-invoice.json")).exists();
+	}
+
+	private void stubContractsPage(int page, boolean last, String name, String url) {
+		String yaml = "request:\\n  method: GET\\n  url: " + url + "\\nresponse:\\n  status: 200";
+		this.wireMock.stubFor(get(urlPathEqualTo("/api/v1/applications/order-service/versions/1.0.0/contracts"))
+			.withQueryParam("page", equalTo(String.valueOf(page)))
+			.willReturn(aResponse().withStatus(200)
+				.withHeader("Content-Type", "application/json")
+				.withBody("""
+						{"content": [{"contractName": "%s", "content": "%s",
+						  "contentType": "application/x-spring-cloud-contract+yaml"}], "last": %s}""".formatted(name,
+						yaml, last))));
+	}
+
+	private BrokerStubDownloader downloader() {
+		StubRunnerOptions options = new StubRunnerOptionsBuilder().withUsername("admin")
+			.withPassword("admin")
+			.withStubsMode(StubsMode.REMOTE)
+			.build();
+		return new BrokerStubDownloader(options,
+				new BrokerResource("stubborn://http://localhost:" + this.wireMock.port()));
+	}
+
+	private static StubConfiguration config() {
+		return new StubConfiguration("com.example", "order-service", "1.0.0", "stubs");
 	}
 
 	@Test
@@ -213,8 +254,9 @@ class BrokerStubDownloaderTest {
 		downloader.downloadAndUnpackStubJar(config);
 
 		// then
-		this.wireMock.verify(getRequestedFor(urlEqualTo("/api/v1/applications/order-service/versions/1.0.0/contracts"))
-			.withHeader("Authorization", equalTo("Basic YWRtaW46YWRtaW4=")));
+		this.wireMock
+			.verify(getRequestedFor(urlPathEqualTo("/api/v1/applications/order-service/versions/1.0.0/contracts"))
+				.withHeader("Authorization", equalTo("Basic YWRtaW46YWRtaW4=")));
 	}
 
 	@Test
