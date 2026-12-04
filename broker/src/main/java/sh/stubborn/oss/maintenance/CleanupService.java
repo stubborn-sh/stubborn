@@ -82,7 +82,8 @@ public class CleanupService {
 			}
 		}
 		String mainBranch = this.applicationService.findMainBranchByName(appName);
-		List<ContractInfo> allContracts = this.contractService.findInfoByApplicationAndBranch(appName, mainBranch);
+		List<ContractInfo> allContracts = this.contractService.findInfoOnBranchOrUnbranchedNewestFirst(appName,
+				mainBranch);
 		Set<String> latestVersions = new LinkedHashSet<>();
 		List<String> uniqueVersions = allContracts.stream().map(ContractInfo::version).distinct().toList();
 		int keep = Math.min(keepLatestVersions, uniqueVersions.size());

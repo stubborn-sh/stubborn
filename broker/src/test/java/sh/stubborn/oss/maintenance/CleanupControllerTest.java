@@ -80,6 +80,18 @@ class CleanupControllerTest {
 
 	@Test
 	@WithMockUser(roles = "ADMIN")
+	void should_run_cleanup_without_protected_environments_when_omitted() throws Exception {
+		// given
+		given(this.cleanupService.cleanup(null, 5, List.of())).willReturn(new CleanupResult(0, List.of()));
+
+		// when/then
+		this.mockMvc.perform(post("/api/v1/maintenance/cleanup").contentType(MediaType.APPLICATION_JSON).content("""
+				{"keepLatestVersions": 5}
+				""")).andExpect(status().isOk()).andExpect(jsonPath("$.deletedCount").value(0));
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
 	void should_run_cleanup_for_specific_app() throws Exception {
 		// given
 		given(this.cleanupService.cleanup("order-service", 2, List.of()))

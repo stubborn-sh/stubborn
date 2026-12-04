@@ -41,6 +41,9 @@ interface ContractRepository extends JpaRepository<Contract, UUID> {
 
 	List<Contract> findByApplicationIdAndBranch(UUID applicationId, String branch);
 
+	@Query("SELECT c FROM Contract c WHERE c.applicationId = :appId AND (c.branch = :branch OR c.branch IS NULL) ORDER BY c.createdAt DESC")
+	List<Contract> findOnBranchOrUnbranchedNewestFirst(@Param("appId") UUID appId, @Param("branch") String branch);
+
 	List<Contract> findByApplicationIdAndContentHash(UUID applicationId, String contentHash);
 
 }

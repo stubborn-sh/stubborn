@@ -62,7 +62,7 @@ class CleanupServiceTest {
 		given(this.applicationService.findIdByName("order-service")).willReturn(this.appId);
 		given(this.applicationService.findOwnerById(this.appId)).willReturn("team-commerce");
 		given(this.applicationService.findMainBranchByName("order-service")).willReturn("main");
-		given(this.contractService.findInfoByApplicationAndBranch("order-service", "main"))
+		given(this.contractService.findInfoOnBranchOrUnbranchedNewestFirst("order-service", "main"))
 			.willReturn(List.of(new ContractInfo("3.0.0", "get-orders", "main", "hash3", "HTTP"),
 					new ContractInfo("2.0.0", "get-orders", "main", "hash2", "HTTP"),
 					new ContractInfo("1.0.0", "get-orders", "main", "hash1", "HTTP")));
@@ -82,7 +82,7 @@ class CleanupServiceTest {
 		given(this.applicationService.findOwnerById(this.appId)).willReturn("team-commerce");
 		given(this.applicationService.findMainBranchByName("order-service")).willReturn("main");
 		given(this.applicationService.findNameById(this.appId)).willReturn("order-service");
-		given(this.contractService.findInfoByApplicationAndBranch("order-service", "main"))
+		given(this.contractService.findInfoOnBranchOrUnbranchedNewestFirst("order-service", "main"))
 			.willReturn(List.of(new ContractInfo("2.0.0", "get-orders", "main", "hash2", "HTTP"),
 					new ContractInfo("1.0.0", "get-orders", "main", "hash1", "HTTP")));
 		given(this.deploymentService.findDeploymentInfoByEnvironment("prod"))
@@ -101,7 +101,7 @@ class CleanupServiceTest {
 		given(this.applicationService.findAllInfo())
 			.willReturn(List.of(new ApplicationInfo(this.appId, "order-service", "team-commerce")));
 		given(this.applicationService.findMainBranchByName("order-service")).willReturn("main");
-		given(this.contractService.findInfoByApplicationAndBranch("order-service", "main"))
+		given(this.contractService.findInfoOnBranchOrUnbranchedNewestFirst("order-service", "main"))
 			.willReturn(List.of(new ContractInfo("2.0.0", "get-orders", "main", "hash2", "HTTP"),
 					new ContractInfo("1.0.0", "get-orders", "main", "hash1", "HTTP")));
 
@@ -118,7 +118,7 @@ class CleanupServiceTest {
 		given(this.applicationService.findIdByName("order-service")).willReturn(this.appId);
 		given(this.applicationService.findOwnerById(this.appId)).willReturn("team-commerce");
 		given(this.applicationService.findMainBranchByName("order-service")).willReturn("main");
-		given(this.contractService.findInfoByApplicationAndBranch("order-service", "main"))
+		given(this.contractService.findInfoOnBranchOrUnbranchedNewestFirst("order-service", "main"))
 			.willReturn(List.of(new ContractInfo("1.0.0", "get-orders", "main", "hash1", "HTTP")));
 
 		// when — keep 5 latest, only 1 exists

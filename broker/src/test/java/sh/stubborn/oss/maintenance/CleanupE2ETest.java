@@ -36,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
+@SuppressWarnings("unchecked")
 class CleanupE2ETest {
 
 	@LocalServerPort
@@ -74,7 +75,33 @@ class CleanupE2ETest {
 		// then
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 		Map<String, Object> body = Objects.requireNonNull(response.getBody());
-		assertThat(body.get("deletedCount")).isNotNull();
+		assertThat(body.get("deletedCount")).isEqualTo(2);
+		assertThat((List<Object>) body.get("deletedContracts")).containsExactlyInAnyOrder(
+				"e2e-cleanup-app:1.0.0:cleanup-contract", "e2e-cleanup-app:2.0.0:cleanup-contract");
+	}
+
+	@Test
+	@SuppressWarnings("rawtypes")
+	void should_cleanup_old_versions_when_protected_environments_omitted() {
+		// given
+		registerApplication("e2e-cleanup-noenv-app");
+		for (int i = 1; i <= 3; i++) {
+			publishContract("e2e-cleanup-noenv-app", i + ".0.0", "noenv-contract");
+		}
+
+		// when — payload as sent by the UI when no protected environment is entered
+		ResponseEntity<Map> response = this.restClient.post()
+			.uri("/api/v1/maintenance/cleanup")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("applicationName", "e2e-cleanup-noenv-app", "keepLatestVersions", 2))
+			.retrieve()
+			.toEntity(Map.class);
+
+		// then
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+		Map<String, Object> body = Objects.requireNonNull(response.getBody());
+		assertThat((List<Object>) body.get("deletedContracts"))
+			.containsExactly("e2e-cleanup-noenv-app:1.0.0:noenv-contract");
 	}
 
 	@Test
@@ -98,6 +125,9 @@ class CleanupE2ETest {
 
 		// then — version 1.0.0 should be protected (deployed), 3.0.0 kept (latest)
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+		Map<String, Object> body = Objects.requireNonNull(response.getBody());
+		assertThat((List<Object>) body.get("deletedContracts"))
+			.containsExactly("e2e-cleanup-protect-app:2.0.0:protect-contract");
 	}
 
 	@SuppressWarnings("rawtypes")
