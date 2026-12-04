@@ -8,6 +8,8 @@ import {
 } from "@stubborn-sh/messaging";
 import {
   BrokerClient,
+  brokerContractFileReader,
+  fetchAllContractFiles,
   fetchAllPages,
   type PageParams,
   type ContractResponse,
@@ -127,19 +129,21 @@ async function loadMessagingContracts(config: MessagingStubConfig): Promise<Mess
     token: config.token,
   });
 
-  const contractResponses = await fetchAllPages((params: PageParams) =>
-    client.listContracts(config.applicationName, config.version, params),
-  );
+  const [contractResponses, files] = await Promise.all([
+    fetchAllPages((params: PageParams) =>
+      client.listContracts(config.applicationName, config.version, params),
+    ),
+    fetchAllContractFiles(client, config.applicationName, config.version),
+  ]);
+  const fromBroker = brokerContractFileReader(files);
+  const read = config.readContractFile;
 
   return contractResponses
     .filter((c: ContractResponse) => isYamlContract(c))
     .filter((c: ContractResponse) => isMessagingContract(c.content))
-    .flatMap((c: ContractResponse) => {
-      const read = config.readContractFile;
-      return parseMessagingContracts(
-        c.contractName,
-        c.content,
-        read !== undefined ? { readFile: (path) => read(c.contractName, path) } : undefined,
-      );
-    });
+    .flatMap((c: ContractResponse) =>
+      parseMessagingContracts(c.contractName, c.content, {
+        readFile: (path) => read?.(c.contractName, path) ?? fromBroker(c.contractName, path),
+      }),
+    );
 }

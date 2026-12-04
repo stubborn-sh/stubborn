@@ -16,6 +16,11 @@
 package sh.stubborn.oss.stubdownloader;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
 
@@ -116,6 +121,111 @@ class BrokerStubDownloaderTest {
 		File mappingsDir = new File(tempDir, "mappings");
 		assertThat(mappingsDir).isDirectory();
 		assertThat(mappingsDir.listFiles()).isNotEmpty();
+	}
+
+	@Test
+	void should_write_referenced_files_before_converting_contracts() throws IOException {
+		// given
+		String contract = """
+				request:
+				  method: GET
+				  url: /orders/1
+				response:
+				  status: 200
+				  bodyFromFile: payloads/order.json""";
+		stubContracts("get-order", contract);
+		stubFilesPage(0, true, file("payloads/order.json", "{\"id\":42}"));
+		BrokerStubDownloader downloader = downloader();
+
+		// when
+		Map.@Nullable Entry<StubConfiguration, File> result = downloader.downloadAndUnpackStubJar(config());
+
+		// then
+		Path contractsDir = Objects.requireNonNull(result).getValue().toPath().resolve("contracts");
+		assertThat(contractsDir.resolve("payloads/order.json")).hasContent("{\"id\":42}");
+		assertThat(Files.readString(result.getValue().toPath().resolve("mappings/get-order.json"))).contains("42");
+	}
+
+	@Test
+	void should_write_avro_schema_file_next_to_the_contract() {
+		// given
+		stubContracts("book-returned", "metadata:\n  kafka:\n    avro:\n      schemaFromFile: avro/Book.avsc");
+		stubFilesPage(0, true, file("avro/Book.avsc", "{\"type\":\"record\"}"));
+
+		// when
+		Map.@Nullable Entry<StubConfiguration, File> result = downloader().downloadAndUnpackStubJar(config());
+
+		// then
+		assertThat(Objects.requireNonNull(result).getValue().toPath().resolve("contracts/avro/Book.avsc"))
+			.hasContent("{\"type\":\"record\"}");
+	}
+
+	@Test
+	void should_download_every_page_of_files() {
+		// given
+		stubContracts("get-order", CONTRACT_YAML);
+		stubFilesPage(0, false, file("a.json", "a"));
+		stubFilesPage(1, true, file("b.json", "b"));
+
+		// when
+		Map.@Nullable Entry<StubConfiguration, File> result = downloader().downloadAndUnpackStubJar(config());
+
+		// then
+		Path contractsDir = Objects.requireNonNull(result).getValue().toPath().resolve("contracts");
+		assertThat(contractsDir.resolve("a.json")).hasContent("a");
+		assertThat(contractsDir.resolve("b.json")).hasContent("b");
+	}
+
+	@Test
+	void should_not_write_a_file_outside_the_contracts_directory() {
+		// given
+		stubContracts("get-order", CONTRACT_YAML);
+		stubFilesPage(0, true, file("../../escaped.txt", "nope"));
+
+		// when
+		Map.@Nullable Entry<StubConfiguration, File> result = downloader().downloadAndUnpackStubJar(config());
+
+		// then
+		Path tempDir = Objects.requireNonNull(result).getValue().toPath();
+		assertThat(Objects.requireNonNull(tempDir.getParent()).resolve("escaped.txt")).doesNotExist();
+		assertThat(tempDir.resolve("escaped.txt")).doesNotExist();
+		assertThat(tempDir.resolve("contracts/get-order.yaml")).exists();
+	}
+
+	private void stubContracts(String name, String yaml) {
+		this.wireMock.stubFor(get(urlPathEqualTo("/api/v1/applications/order-service/versions/1.0.0/contracts"))
+			.willReturn(aResponse().withStatus(200)
+				.withHeader("Content-Type", "application/json")
+				.withBody("""
+						{"content": [{"contractName": "%s", "content": "%s",
+						  "contentType": "application/x-spring-cloud-contract+yaml"}], "totalElements": 1}"""
+					.formatted(name, yaml.replace("\"", "\\\"").replace("\n", "\\n")))));
+	}
+
+	private void stubFilesPage(int page, boolean last, String... files) {
+		this.wireMock.stubFor(get(urlPathEqualTo("/api/v1/applications/order-service/versions/1.0.0/files"))
+			.withQueryParam("page", equalTo(String.valueOf(page)))
+			.willReturn(aResponse().withStatus(200)
+				.withHeader("Content-Type", "application/json")
+				.withBody("{\"content\": [" + String.join(",", files) + "], \"last\": " + last + "}")));
+	}
+
+	private static String file(String path, String content) {
+		return "{\"path\": \"%s\", \"content\": \"%s\"}".formatted(path,
+				Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8)));
+	}
+
+	private BrokerStubDownloader downloader() {
+		StubRunnerOptions options = new StubRunnerOptionsBuilder().withUsername("admin")
+			.withPassword("admin")
+			.withStubsMode(StubsMode.REMOTE)
+			.build();
+		return new BrokerStubDownloader(options,
+				new BrokerResource("stubborn://http://localhost:" + this.wireMock.port()));
+	}
+
+	private static StubConfiguration config() {
+		return new StubConfiguration("com.example", "order-service", "1.0.0", "stubs");
 	}
 
 	@Test
