@@ -47,6 +47,8 @@ export default function App() {
         <Route path="maven-import" element={<MavenImportPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
+      {/* /login, stale bookmarks and typos: never leave an authenticated user on a blank page */}
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }
