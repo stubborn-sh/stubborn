@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui
 import { Separator } from "@/shared/components/ui";
 import { Button, Label } from "@/shared/components/ui";
 import { getUsername } from "@/shared/auth/auth-store";
+import { useBrokerInfo } from "@/shared/useBrokerInfo";
 
 function useThemeToggle() {
   const [dark, setDark] = useState(() => {
@@ -33,6 +34,7 @@ function useThemeToggle() {
 export default function SettingsPage() {
   const { dark, toggle } = useThemeToggle();
   const username = getUsername();
+  const { data: brokerInfo } = useBrokerInfo();
 
   return (
     <div className="space-y-6">
@@ -87,7 +89,9 @@ export default function SettingsPage() {
             <Separator />
             <div className="flex justify-between">
               <span className="text-muted-foreground">Version</span>
-              <span className="text-foreground">0.1.0-SNAPSHOT</span>
+              <span className="text-foreground">
+                {brokerInfo ? (brokerInfo.version ?? "unknown") : null}
+              </span>
             </div>
           </CardContent>
         </Card>

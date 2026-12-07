@@ -285,6 +285,17 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<executions>
+					<!-- META-INF/build-info.properties: the version reported by /api/v1/broker/info -->
+					<execution>
+						<id>build-info</id>
+						<goals>
+							<goal>build-info</goal>
+						</goals>
+						<configuration>
+							<!-- only the version is needed; a build time would change on every build -->
+							<time>off</time>
+						</configuration>
+					</execution>
 					<execution>
 						<id>repackage</id>
 						<goals>
