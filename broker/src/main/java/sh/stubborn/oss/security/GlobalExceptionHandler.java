@@ -44,6 +44,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 @SuppressWarnings("PMD.TooManyMethods") // Central handler — one method per exception type
@@ -193,6 +194,12 @@ public class GlobalExceptionHandler {
 					e -> e.getDefaultMessage() != null ? e.getDefaultMessage() : "invalid", (a, b) -> a));
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
 			.body(ErrorResponse.of("VALIDATION_ERROR", "Invalid request", getTraceId(), fieldErrors));
+	}
+
+	@ExceptionHandler(NoResourceFoundException.class)
+	ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException ex) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+			.body(ErrorResponse.of("NOT_FOUND", "No resource at /" + ex.getResourcePath(), getTraceId()));
 	}
 
 	@ExceptionHandler(Exception.class)
