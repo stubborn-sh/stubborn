@@ -38,6 +38,8 @@ interface VerificationRepository extends JpaRepository<Verification, UUID> {
 
 	List<Verification> findByProviderId(UUID providerId);
 
+	long deleteByProviderIdAndProviderVersion(UUID providerId, String providerVersion);
+
 	List<Verification> findByConsumerId(UUID consumerId);
 
 	@Query("SELECT DISTINCT v.consumerId FROM Verification v WHERE v.providerId = :providerId")

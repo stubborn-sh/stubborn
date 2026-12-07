@@ -130,6 +130,61 @@ class CleanupE2ETest {
 			.containsExactly("e2e-cleanup-protect-app:2.0.0:protect-contract");
 	}
 
+	@Test
+	@SuppressWarnings("rawtypes")
+	void should_remove_pruned_versions_from_the_dependency_graph() {
+		// given — three provider versions, each verified against the consumer
+		registerApplication("e2e-cleanup-graph-provider");
+		registerApplication("e2e-cleanup-graph-consumer");
+		for (int i = 1; i <= 3; i++) {
+			publishContract("e2e-cleanup-graph-provider", i + ".0.0", "graph-contract");
+			recordVerification("e2e-cleanup-graph-provider", i + ".0.0", "e2e-cleanup-graph-consumer", "1.0.0");
+		}
+		assertThat(providerVersionsOf("e2e-cleanup-graph-consumer")).containsExactlyInAnyOrder("1.0.0", "2.0.0",
+				"3.0.0");
+		this.restClient.get().uri("/api/v1/graph").retrieve().toEntity(Map.class);
+
+		// when — keep only the latest
+		this.restClient.post()
+			.uri("/api/v1/maintenance/cleanup")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("applicationName", "e2e-cleanup-graph-provider", "keepLatestVersions", 1))
+			.retrieve()
+			.toEntity(Map.class);
+
+		// then — the consumer no longer depends on versions whose contracts are gone
+		assertThat(providerVersionsOf("e2e-cleanup-graph-consumer")).containsExactly("3.0.0");
+		ResponseEntity<Map> graph = this.restClient.get().uri("/api/v1/graph").retrieve().toEntity(Map.class);
+		List<Map<String, Object>> edges = (List<Map<String, Object>>) Objects
+			.requireNonNull(Objects.requireNonNull(graph.getBody()).get("edges"));
+		assertThat(edges).filteredOn(edge -> "e2e-cleanup-graph-provider".equals(edge.get("providerName")))
+			.extracting(edge -> edge.get("providerVersion"))
+			.containsExactly("3.0.0");
+	}
+
+	@SuppressWarnings("rawtypes")
+	private List<Object> providerVersionsOf(String consumerName) {
+		ResponseEntity<Map> response = this.restClient.get()
+			.uri("/api/v1/graph/applications/" + consumerName)
+			.retrieve()
+			.toEntity(Map.class);
+		List<Map<String, Object>> providers = (List<Map<String, Object>>) Objects
+			.requireNonNull(Objects.requireNonNull(response.getBody()).get("providers"));
+		return providers.stream().map(edge -> edge.get("providerVersion")).toList();
+	}
+
+	@SuppressWarnings("rawtypes")
+	private void recordVerification(String providerName, String providerVersion, String consumerName,
+			String consumerVersion) {
+		this.restClient.post()
+			.uri("/api/v1/verifications")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("providerName", providerName, "providerVersion", providerVersion, "consumerName", consumerName,
+					"consumerVersion", consumerVersion, "status", "SUCCESS"))
+			.retrieve()
+			.toEntity(Map.class);
+	}
+
 	@SuppressWarnings("rawtypes")
 	private void registerApplication(String name) {
 		this.restClient.post()

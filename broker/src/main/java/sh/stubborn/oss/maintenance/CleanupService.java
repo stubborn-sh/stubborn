@@ -29,6 +29,9 @@ import sh.stubborn.oss.contract.ContractInfo;
 import sh.stubborn.oss.contract.ContractService;
 import sh.stubborn.oss.environment.DeploymentInfo;
 import sh.stubborn.oss.environment.DeploymentService;
+import sh.stubborn.oss.verification.VerificationService;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,15 +44,20 @@ public class CleanupService {
 
 	private final DeploymentService deploymentService;
 
+	private final VerificationService verificationService;
+
 	CleanupService(ContractService contractService, ApplicationService applicationService,
-			DeploymentService deploymentService) {
+			DeploymentService deploymentService, VerificationService verificationService) {
 		this.contractService = contractService;
 		this.applicationService = applicationService;
 		this.deploymentService = deploymentService;
+		this.verificationService = verificationService;
 	}
 
 	@Observed(name = "broker.maintenance.cleanup")
 	@Transactional
+	@Caching(evict = { @CacheEvict(cacheNames = "contracts", allEntries = true),
+			@CacheEvict(cacheNames = "graph", allEntries = true) })
 	public CleanupResult cleanup(@Nullable String applicationName, int keepLatestVersions,
 			List<String> protectedEnvironments) {
 		List<ApplicationInfo> apps;
@@ -91,11 +99,18 @@ public class CleanupService {
 			latestVersions.add(uniqueVersions.get(i));
 		}
 		int deleted = 0;
+		Set<String> prunedVersions = new LinkedHashSet<>();
 		for (ContractInfo contract : allContracts) {
 			if (!protectedVersions.contains(contract.version()) && !latestVersions.contains(contract.version())) {
 				this.contractService.delete(appName, contract.version(), contract.contractName());
 				deletedContracts.add(appName + ":" + contract.version() + ":" + contract.contractName());
+				prunedVersions.add(contract.version());
 				deleted++;
+			}
+		}
+		for (String version : prunedVersions) {
+			if (this.contractService.findInfoByApplicationAndVersion(appName, version).isEmpty()) {
+				this.verificationService.deleteByProviderAndVersion(appName, version);
 			}
 		}
 		return deleted;
