@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const { sendToQueue, listContracts } = vi.hoisted(() => ({
   sendToQueue: vi.fn().mockReturnValue(true),
   listContracts: vi.fn(),
+  listContractFiles: vi.fn(),
 }));
 
 vi.mock("amqplib", () => ({
@@ -21,9 +22,11 @@ vi.mock("@stubborn-sh/broker-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@stubborn-sh/broker-client")>()),
   BrokerClient: class {
     listContracts = listContracts;
+    listContractFiles = listContractFiles;
   },
 }));
 
+import { BrokerNotFoundError } from "@stubborn-sh/broker-client";
 import { setupRabbitStubs, teardownRabbitStubs } from "../../src/setup.js";
 
 describe("setupRabbitStubs", () => {
@@ -47,6 +50,8 @@ describe("setupRabbitStubs", () => {
       ],
       totalPages: 1,
     });
+    listContractFiles.mockReset();
+    listContractFiles.mockResolvedValue({ content: [], totalPages: 0 });
   });
 
   afterEach(async () => {
@@ -96,5 +101,50 @@ describe("setupRabbitStubs", () => {
       'bodyFromFileAsBytes "photo.bin" is not present next to the contract',
     );
     expect(sendToQueue).not.toHaveBeenCalled();
+  });
+
+  it("should_trigger_a_contract_with_its_bytes_from_the_broker", async () => {
+    // given
+    listContractFiles.mockResolvedValue({
+      content: [{ path: "messaging/photo.bin", content: Buffer.from([7, 8]).toString("base64") }],
+      totalPages: 1,
+    });
+    const ctx = await setupRabbitStubs(config);
+
+    // when
+    await ctx.trigger("photo_taken");
+
+    // then
+    expect(listContractFiles).toHaveBeenCalledWith("photos", "1.0.0", { page: 0, size: 20 });
+    const [queue, content] = sendToQueue.mock.calls[0] ?? [];
+    expect(queue).toBe("photos");
+    expect(Array.from(content as Buffer)).toEqual([7, 8]);
+  });
+
+  it("should_read_the_broker_files_when_the_configured_reader_has_no_file", async () => {
+    // given
+    listContractFiles.mockResolvedValue({
+      content: [{ path: "messaging/photo.bin", content: Buffer.from([9]).toString("base64") }],
+      totalPages: 1,
+    });
+    const ctx = await setupRabbitStubs({ ...config, readContractFile: () => undefined });
+
+    // when
+    await ctx.trigger("photo_taken");
+
+    // then
+    const [, content] = sendToQueue.mock.calls[0] ?? [];
+    expect(Array.from(content as Buffer)).toEqual([9]);
+  });
+
+  it("should_load_the_contracts_from_a_broker_without_contract_files", async () => {
+    // given
+    listContractFiles.mockRejectedValue(new BrokerNotFoundError());
+
+    // when
+    const ctx = await setupRabbitStubs(config);
+
+    // then
+    expect(ctx.contracts.map((c) => c.label)).toEqual(["photo_taken", "photo_deleted"]);
   });
 });

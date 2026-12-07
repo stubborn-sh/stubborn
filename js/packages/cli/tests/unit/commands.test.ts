@@ -9,6 +9,14 @@ import { createDeployCommand } from "../../src/commands/deploy.js";
 import { createTopicsCommand } from "../../src/commands/topics.js";
 import { Command } from "commander";
 
+const { publish } = vi.hoisted(() => ({ publish: vi.fn() }));
+
+vi.mock("@stubborn-sh/publisher", () => ({
+  ContractPublisher: class {
+    publish = publish;
+  },
+}));
+
 function mockClient(): BrokerClient {
   return {
     listApplications: vi.fn().mockResolvedValue({
@@ -153,6 +161,56 @@ describe("CLI commands", () => {
         "1.0",
         expect.objectContaining({ page: 0 }),
       );
+    });
+
+    it("should_publish_contracts_and_report_their_referenced_files", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      publish.mockResolvedValueOnce({
+        published: [{ contractName: "orders/get" }],
+        publishedFiles: [{ path: "orders/payload.json" }, { path: "orders/photo.png" }],
+        existingFiles: ["schemas/order.avsc"],
+        errors: [
+          { contractName: "orders/list", filePath: "orders/list.json", error: new Error("boom") },
+          { contractName: "orders/bad", error: new Error("outside") },
+        ],
+      });
+      const program = new Command().exitOverride();
+      program.addCommand(createContractCommand(getClient, getFormat));
+
+      await program.parseAsync([
+        "node",
+        "test",
+        "contract",
+        "publish",
+        "-a",
+        "my-app",
+        "-v",
+        "1.0",
+        "-d",
+        "./contracts",
+      ]);
+
+      expect(publish).toHaveBeenCalledWith({
+        applicationName: "my-app",
+        version: "1.0",
+        contractsDir: "./contracts",
+      });
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Published 1 contract(s)."),
+      );
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Published 2 referenced file(s)."),
+      );
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining("1 referenced file(s) were already published."),
+      );
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Failed to publish orders/list (file orders/list.json): boom"),
+      );
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Failed to publish orders/bad: outside"),
+      );
+      errorSpy.mockRestore();
     });
   });
 

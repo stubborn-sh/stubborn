@@ -7,7 +7,9 @@ const mockStop = vi.fn().mockResolvedValue(undefined);
 vi.mock("@stubborn-sh/broker-client", async () => ({
   // The real content-type check, so loaders are tested against the broker's actual types.
   isYamlContract: (await import("../../../broker-client/src/content-types.js")).isYamlContract,
+  ...(await import("../../../broker-client/src/contract-files.js")),
   BrokerClient: class {
+    listContractFiles = vi.fn().mockResolvedValue({ content: [], totalPages: 0 });
     listContracts = vi.fn().mockResolvedValue({
       content: [
         {

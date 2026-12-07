@@ -16,6 +16,7 @@
 package sh.stubborn.oss.publisher;
 
 import java.net.http.HttpClient;
+import java.util.Base64;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
@@ -111,6 +112,36 @@ class BrokerContractPublisher {
 		catch (ResourceAccessException ex) {
 			throw new BrokerConnectionException(
 					"Cannot connect to broker to publish contract '" + contract.name() + "'", ex);
+		}
+	}
+
+	@SuppressWarnings("rawtypes")
+	PublishResult publishFile(String appName, String version, ReferencedFile file) {
+		try {
+			ResponseEntity<Map> response = this.restClient.post()
+				.uri("/api/v1/applications/{app}/versions/{ver}/files", appName, version)
+				.contentType(APPLICATION_JSON)
+				.body(Map.of("path", file.path(), "content", Base64.getEncoder().encodeToString(file.content())))
+				.retrieve()
+				.toEntity(Map.class);
+			int status = response.getStatusCode().value();
+			if (status == 201) {
+				log.info("Uploaded file '{}' for {}:{}", file.path(), appName, version);
+				return PublishResult.CREATED;
+			}
+			if (status == 409) {
+				log.info("File '{}' already exists for {}:{}", file.path(), appName, version);
+				return PublishResult.ALREADY_EXISTS;
+			}
+			if (status == 401) {
+				throw new BrokerAuthenticationException(
+						"Authentication failed when uploading file '" + file.path() + "'");
+			}
+			throw new BrokerPublishException(
+					"Failed to upload file '" + file.path() + "' for " + appName + ":" + version + ": HTTP " + status);
+		}
+		catch (ResourceAccessException ex) {
+			throw new BrokerConnectionException("Cannot connect to broker to upload file '" + file.path() + "'", ex);
 		}
 	}
 

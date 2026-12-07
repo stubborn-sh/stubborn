@@ -86,6 +86,44 @@ class BrokerPublisherTest {
 	}
 
 	@Test
+	void should_publish_avro_schema_file_referenced_by_a_contract(@TempDir Path tempDir) throws IOException {
+		// given — contract and schema matching the publish-contract-referencing-file and
+		// publish-file stubs
+		writeBookReturned(tempDir);
+		URL brokerUrl = this.stubFinder.findStubUrl("stubborn-broker");
+		BrokerPublisher publisher = BrokerPublisher.create(brokerUrl.toString(), "admin", "admin");
+
+		// when
+		PublishSummary summary = publisher.publish("order-service", "1.0.0", tempDir, "Manages orders",
+				"team-commerce");
+
+		// then
+		assertThat(summary.publishedCount()).isEqualTo(1);
+		assertThat(summary.contractNames()).containsExactly("book-returned");
+		assertThat(summary.publishedFileCount()).isEqualTo(1);
+		assertThat(summary.skippedFileCount()).isZero();
+		assertThat(summary.filePaths()).containsExactly("avro/Book.avsc");
+	}
+
+	@Test
+	void should_skip_existing_files_when_broker_returns_409(@TempDir Path tempDir) throws IOException {
+		// given — data matching the 409 conflict stubs
+		writeBookReturned(tempDir);
+		URL brokerUrl = this.stubFinder.findStubUrl("stubborn-broker");
+		BrokerPublisher publisher = BrokerPublisher.create(brokerUrl.toString(), "admin", "admin");
+
+		// when
+		PublishSummary summary = publisher.publish("existing-service", "1.0.0", tempDir, "Manages orders",
+				"team-commerce");
+
+		// then
+		assertThat(summary.skippedCount()).isEqualTo(1);
+		assertThat(summary.publishedFileCount()).isZero();
+		assertThat(summary.skippedFileCount()).isEqualTo(1);
+		assertThat(summary.filePaths()).containsExactly("avro/Book.avsc");
+	}
+
+	@Test
 	void should_throw_authentication_exception_when_broker_returns_401(@TempDir Path tempDir) throws IOException {
 		// given — data matching the 401 unauthorized stub
 		Files.writeString(tempDir.resolve("get-order.yaml"), "request: {}");
@@ -141,6 +179,13 @@ class BrokerPublisherTest {
 		assertThatThrownBy(
 				() -> publisher.publish("order-service", "1.0.0", tempDir, "Manages orders", "team-commerce"))
 			.isInstanceOf(BrokerConnectionException.class);
+	}
+
+	private static void writeBookReturned(Path dir) throws IOException {
+		Files.writeString(dir.resolve("book-returned.yaml"),
+				"metadata:\n  kafka:\n    avro:\n      schemaFromFile: avro/Book.avsc\n");
+		Files.createDirectories(dir.resolve("avro"));
+		Files.writeString(dir.resolve("avro/Book.avsc"), "{\"type\":\"record\",\"name\":\"Book\",\"fields\":[]}");
 	}
 
 }

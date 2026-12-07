@@ -40,6 +40,35 @@ export interface PublishContractRequest {
   readonly contentType: string;
 }
 
+/**
+ * A file a contract references (`bodyFromFile`, `bodyFromFileAsBytes`,
+ * `fileContentFromFileAsBytes`, `metadata.kafka.avro.schemaFromFile`), stored with the contracts
+ * of a version.
+ */
+export interface ContractFileResponse {
+  readonly id: string;
+  readonly version: string;
+  /**
+   * Path relative to the root of the version's contracts, `/`-separated: the namespace of the
+   * contract names (a `payload.json` next to contract `orders/get` is `orders/payload.json`).
+   */
+  readonly path: string;
+  /** The raw bytes of the file, base64-encoded. */
+  readonly content: string;
+  readonly contentHash: string;
+  readonly branch: string | null;
+  readonly createdAt: string;
+}
+
+/** Request to publish a contract file. */
+export interface PublishContractFileRequest {
+  /** Path relative to the root of the version's contracts (see ContractFileResponse.path). */
+  readonly path: string;
+  /** The raw bytes of the file, base64-encoded. */
+  readonly content: string;
+  readonly branch?: string;
+}
+
 /** Verification status. */
 export type VerificationStatus = "SUCCESS" | "FAILED";
 
