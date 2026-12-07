@@ -24,6 +24,10 @@ contracts, so a stub served from the broker resolves its files exactly as it doe
 ## How It Works
 
 1. The publisher scans the YAML contracts for the keys above (block-style YAML, line by line).
+   The JVM publisher reads the keys from the contract specification: every field annotated with
+   `@FileKey` (`sh.stubborn.contract.spec.FileKey`) in `YamlContract` and in the contract metadata
+   classes on its classpath, so a key added to the specification needs no publisher change. The JS
+   publisher keeps its own list of the same keys.
 2. Each referenced file is uploaded once per version, under its path relative to the root of the
    published contracts: the JVM publisher publishes contracts by bare file name, so the path is the
    reference as written (`avro/Book.avsc`); the JS publisher keeps the contract's directory, so the

@@ -43,12 +43,14 @@ import java.util.stream.Stream;
  *
  * <p>
  * References are found line by line in block-style YAML, as contracts are written, and as
- * the JS publisher finds them; Groovy and Kotlin contracts are not scanned.
+ * the JS publisher finds them; Groovy and Kotlin contracts are not scanned. The keys that
+ * hold a reference are the contract specification's {@code @FileKey} fields, see
+ * {@link FileKeys}.
  */
 final class ContractScanner {
 
-	private static final List<String> FILE_KEYS = List.of("bodyFromFile", "bodyFromFileAsBytes",
-			"fileContentFromFileAsBytes", "schemaFromFile");
+	/** Read from the contract specification's {@code @FileKey} fields. */
+	private static final List<String> FILE_KEYS = FileKeys.discover();
 
 	private static final Pattern DOUBLE_QUOTED = Pattern.compile("^\"((?:[^\"\\\\]|\\\\.)*)\"");
 
