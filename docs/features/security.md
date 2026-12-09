@@ -46,13 +46,12 @@ All other `/api/v1/**` endpoints require a valid role.
 
 ## Configuration
 
-Configure security in `application.yml`:
+Configure the broker's users in `application.yml`:
 
 ```yaml
 stubborn:
   broker:
     security:
-      enabled: true
       users:
         - username: admin
           password: "{bcrypt}$2a$10$..."
@@ -68,8 +67,24 @@ stubborn:
             - READER
 ```
 
-Set `stubborn.broker.security.enabled: false` only in fully isolated local environments
-where no network access is possible.
+* When `users` is set, these users replace the default credentials above, in every profile.
+* Each password needs an encoding prefix: `{bcrypt}`, `{argon2}`, `{pbkdf2}`, `{scrypt}`, or `{noop}`
+  for plain text (local use only). Generate a bcrypt hash with, for example,
+  `htpasswd -bnBC 10 "" 'my-secret' | tr -d ':\n'`.
+* `roles` takes one or more of `READER`, `PUBLISHER` and `ADMIN`.
+* The broker refuses to start if a user has no username, a password without a known prefix, no role,
+  an unknown role, or the same username as another user.
+
+The same settings work as environment variables, for example in Docker or Kubernetes:
+
+```bash
+STUBBORN_BROKER_SECURITY_USERS_0_USERNAME=ci-publisher
+STUBBORN_BROKER_SECURITY_USERS_0_PASSWORD='{bcrypt}$2a$10$...'
+STUBBORN_BROKER_SECURITY_USERS_0_ROLES_0=PUBLISHER
+```
+
+When no users are configured, the default credentials apply, except in the `production` profile.
+There the broker has no users of its own, and Spring Boot's single `spring.security.user` applies.
 
 ## OAuth2 / OIDC (Production)
 
