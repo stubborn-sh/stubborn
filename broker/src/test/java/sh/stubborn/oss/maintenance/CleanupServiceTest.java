@@ -30,10 +30,12 @@ import sh.stubborn.oss.contract.ContractInfo;
 import sh.stubborn.oss.contract.ContractService;
 import sh.stubborn.oss.environment.DeploymentInfo;
 import sh.stubborn.oss.environment.DeploymentService;
+import sh.stubborn.oss.verification.VerificationService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class CleanupServiceTest {
@@ -47,13 +49,17 @@ class CleanupServiceTest {
 	@Mock
 	DeploymentService deploymentService;
 
+	@Mock
+	VerificationService verificationService;
+
 	CleanupService cleanupService;
 
 	private final UUID appId = UUID.randomUUID();
 
 	@BeforeEach
 	void setUp() {
-		this.cleanupService = new CleanupService(this.contractService, this.applicationService, this.deploymentService);
+		this.cleanupService = new CleanupService(this.contractService, this.applicationService, this.deploymentService,
+				this.verificationService);
 	}
 
 	@Test
@@ -127,6 +133,44 @@ class CleanupServiceTest {
 		// then
 		assertThat(result.deletedCount()).isEqualTo(0);
 		assertThat(result.deletedContracts()).isEmpty();
+	}
+
+	@Test
+	void should_delete_verifications_of_pruned_versions() {
+		// given
+		given(this.applicationService.findIdByName("order-service")).willReturn(this.appId);
+		given(this.applicationService.findOwnerById(this.appId)).willReturn("team-commerce");
+		given(this.applicationService.findMainBranchByName("order-service")).willReturn("main");
+		given(this.contractService.findInfoOnBranchOrUnbranchedNewestFirst("order-service", "main"))
+			.willReturn(List.of(new ContractInfo("2.0.0", "get-orders", "main", "hash2", "HTTP"),
+					new ContractInfo("1.0.0", "get-orders", "main", "hash1", "HTTP"),
+					new ContractInfo("1.0.0", "create-order", "main", "hash1b", "HTTP")));
+
+		// when — keep 1 latest
+		this.cleanupService.cleanup("order-service", 1, List.of());
+
+		// then — the verifications of the pruned version go with its contracts, once
+		then(this.verificationService).should().deleteByProviderAndVersion("order-service", "1.0.0");
+		then(this.verificationService).should(never()).deleteByProviderAndVersion("order-service", "2.0.0");
+	}
+
+	@Test
+	void should_keep_verifications_of_pruned_version_that_still_has_contracts_on_another_branch() {
+		// given
+		given(this.applicationService.findIdByName("order-service")).willReturn(this.appId);
+		given(this.applicationService.findOwnerById(this.appId)).willReturn("team-commerce");
+		given(this.applicationService.findMainBranchByName("order-service")).willReturn("main");
+		given(this.contractService.findInfoOnBranchOrUnbranchedNewestFirst("order-service", "main"))
+			.willReturn(List.of(new ContractInfo("2.0.0", "get-orders", "main", "hash2", "HTTP"),
+					new ContractInfo("1.0.0", "get-orders", "main", "hash1", "HTTP")));
+		given(this.contractService.findInfoByApplicationAndVersion("order-service", "1.0.0"))
+			.willReturn(List.of(new ContractInfo("1.0.0", "get-orders", "feature-x", "hash1", "HTTP")));
+
+		// when
+		this.cleanupService.cleanup("order-service", 1, List.of());
+
+		// then — a contract still backs version 1.0.0, so its verifications stay
+		then(this.verificationService).should(never()).deleteByProviderAndVersion("order-service", "1.0.0");
 	}
 
 }

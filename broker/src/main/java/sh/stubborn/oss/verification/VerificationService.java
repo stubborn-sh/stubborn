@@ -92,6 +92,23 @@ public class VerificationService {
 		return record(providerName, providerVersion, consumerName, consumerVersion, status, details, null);
 	}
 
+	/**
+	 * Delete every verification recorded against a provider version. Used when that
+	 * version's contracts are removed, so the dependency graph, matrix and can-i-deploy
+	 * no longer report verifications for contracts that no longer exist.
+	 * @param providerName the provider application
+	 * @param providerVersion the provider version whose verifications to delete
+	 * @return the number of verifications deleted
+	 */
+	@Transactional
+	@Caching(evict = { @CacheEvict(cacheNames = "verifications", allEntries = true),
+			@CacheEvict(cacheNames = "graph", allEntries = true), @CacheEvict(cacheNames = "matrix", allEntries = true),
+			@CacheEvict(cacheNames = "safety", allEntries = true) })
+	public long deleteByProviderAndVersion(String providerName, String providerVersion) {
+		UUID providerId = this.applicationService.findIdByName(providerName);
+		return this.verificationRepository.deleteByProviderIdAndProviderVersion(providerId, providerVersion);
+	}
+
 	@CircuitBreaker(name = "database")
 	public List<Verification> findByProviderAndVersion(String providerName, String providerVersion) {
 		UUID providerId = this.applicationService.findIdByName(providerName);
