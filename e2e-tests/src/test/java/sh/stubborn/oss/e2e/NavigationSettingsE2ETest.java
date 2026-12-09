@@ -15,6 +15,10 @@
  */
 package sh.stubborn.oss.e2e;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -114,8 +118,12 @@ class NavigationSettingsE2ETest extends BaseE2ETest {
 		navigateTo("/settings");
 		waitForHeading("Settings");
 
-		// then — API info displayed
-		Locator versionText = this.page.locator("text=0.1.0-SNAPSHOT");
+		// then — the version the broker reports is displayed
+		APIResponse info = this.apiContext.get("/api/v1/broker/info");
+		assertThat(info.status()).isEqualTo(200);
+		Matcher version = Pattern.compile("\"version\":\"([^\"]+)\"").matcher(info.text());
+		assertThat(version.find()).as("broker info reports a version: %s", info.text()).isTrue();
+		Locator versionText = this.page.locator("text=" + version.group(1));
 		versionText.first().waitFor(new Locator.WaitForOptions().setTimeout(30000));
 		assertThat(versionText.count()).isGreaterThan(0);
 
