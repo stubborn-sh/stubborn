@@ -309,9 +309,7 @@ describe("scanContractsWithFiles", () => {
   it.each(["../../outside.json", "/etc/passwd"])(
     "should_report_a_reference_outside_the_contracts_directory_without_reading_it_%s",
     async (reference) => {
-      mockReaddir.mockResolvedValueOnce([
-        dirent("orders", true),
-      ] as unknown as fs.Dirent[]);
+      mockReaddir.mockResolvedValueOnce([dirent("orders", true)] as unknown as fs.Dirent[]);
       mockReaddir.mockResolvedValueOnce([dirent("a.yaml", false)] as unknown as fs.Dirent[]);
       mockDisk({ "/contracts/orders/a.yaml": `response:\n  bodyFromFile: ${reference}` });
 

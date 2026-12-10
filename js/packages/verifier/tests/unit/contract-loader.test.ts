@@ -117,9 +117,7 @@ describe("loadFromBroker", () => {
 
   it("should_give_the_parser_the_files_published_with_the_contracts", async () => {
     const listContractFiles = vi.fn().mockResolvedValue({
-      content: [
-        { path: "published-from-jvm.json", content: Buffer.from("{}").toString("base64") },
-      ],
+      content: [{ path: "published-from-jvm.json", content: Buffer.from("{}").toString("base64") }],
       totalPages: 1,
     });
 

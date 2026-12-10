@@ -195,9 +195,7 @@ describe("CLI commands", () => {
         version: "1.0",
         contractsDir: "./contracts",
       });
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Published 1 contract(s)."),
-      );
+      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("Published 1 contract(s)."));
       expect(consoleSpy).toHaveBeenCalledWith(
         expect.stringContaining("Published 2 referenced file(s)."),
       );
