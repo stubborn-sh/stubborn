@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const { send, listContracts } = vi.hoisted(() => ({
+const { send, listContracts, listContractFiles } = vi.hoisted(() => ({
   send: vi.fn().mockResolvedValue(undefined),
   listContracts: vi.fn(),
   listContractFiles: vi.fn(),
