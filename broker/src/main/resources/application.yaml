@@ -100,6 +100,13 @@ resilience4j:
     instances:
       database:
         base-config: default
+        # Only database failures count. "Already exists", "not found" and validation
+        # errors are answers from a healthy database and must not open the breaker.
+        record-exceptions:
+          - org.springframework.dao.DataAccessResourceFailureException
+          - org.springframework.dao.TransientDataAccessException
+          - org.springframework.dao.RecoverableDataAccessException
+          - org.springframework.transaction.CannotCreateTransactionException
       webhookDispatch:
         base-config: default
         slow-call-duration-threshold:
