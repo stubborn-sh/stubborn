@@ -162,6 +162,8 @@ export interface BrokerInfoResponse {
   edition: string;
   proEnabled: boolean;
   activeFeatures: string[];
+  /** Version of the running broker, or null when it has no build info (e.g. started from an IDE). */
+  version: string | null;
 }
 
 export interface PageResponse<T> {

@@ -17,5 +17,13 @@ package sh.stubborn.oss.spi;
 
 import java.util.List;
 
-record BrokerInfoResponse(String edition, boolean proEnabled, List<String> activeFeatures) {
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Broker edition, features and version.
+ *
+ * @param version the broker's version from {@code META-INF/build-info.properties}, or
+ * {@code null} when the broker runs without build info (for example from an IDE)
+ */
+record BrokerInfoResponse(String edition, boolean proEnabled, List<String> activeFeatures, @Nullable String version) {
 }

@@ -15,11 +15,17 @@
  */
 package sh.stubborn.oss.spi;
 
+import java.util.Properties;
+
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import sh.stubborn.oss.audit.AuditService;
@@ -36,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(BrokerInfoController.class)
 @AutoConfigureTracing
 @WithMockUser(roles = "ADMIN")
+@Import(BrokerInfoControllerTest.BuildInfo.class)
 class BrokerInfoControllerTest {
 
 	@Autowired
@@ -109,6 +116,28 @@ class BrokerInfoControllerTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.activeFeatures", hasSize(11)))
 			.andExpect(jsonPath("$.edition").value("enterprise"));
+	}
+
+	@Test
+	void infoReturnsTheVersionFromBuildInfo() throws Exception {
+		given(this.licenseChecker.isProEnabled()).willReturn(false);
+		given(this.licenseChecker.edition()).willReturn("community");
+
+		this.mockMvc.perform(get("/api/v1/broker/info"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.version").value("1.2.3"));
+	}
+
+	@TestConfiguration(proxyBeanMethods = false)
+	static class BuildInfo {
+
+		@Bean
+		BuildProperties buildProperties() {
+			Properties properties = new Properties();
+			properties.setProperty("version", "1.2.3");
+			return new BuildProperties(properties);
+		}
+
 	}
 
 }

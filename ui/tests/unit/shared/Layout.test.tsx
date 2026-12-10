@@ -160,11 +160,5 @@ describe("Layout", () => {
     expect(canIDeployLink.className).toContain("text-emerald-700");
   });
 
-  it("should render the version in the sidebar footer", () => {
-    // arrange & act
-    renderLayoutWithRoute("/dashboard");
-
-    // assert
-    expect(screen.getByText("v0.1.0-SNAPSHOT")).toBeInTheDocument();
-  });
+  // The footer version comes from the broker, see BrokerVersion.test.tsx
 });

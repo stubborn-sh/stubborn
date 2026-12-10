@@ -18,6 +18,10 @@ package sh.stubborn.oss.spi;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,8 +38,12 @@ class BrokerInfoController {
 
 	private final BrokerLicenseChecker licenseChecker;
 
-	BrokerInfoController(BrokerLicenseChecker licenseChecker) {
+	private final @Nullable String version;
+
+	BrokerInfoController(BrokerLicenseChecker licenseChecker, ObjectProvider<BuildProperties> buildProperties) {
 		this.licenseChecker = licenseChecker;
+		BuildProperties build = buildProperties.getIfAvailable();
+		this.version = (build != null) ? build.getVersion() : null;
 	}
 
 	@GetMapping("/info")
@@ -45,7 +53,7 @@ class BrokerInfoController {
 			activeFeatures.addAll(PRO_FEATURES);
 		}
 		return ResponseEntity.ok(new BrokerInfoResponse(this.licenseChecker.edition(),
-				this.licenseChecker.isProEnabled(), List.copyOf(activeFeatures)));
+				this.licenseChecker.isProEnabled(), List.copyOf(activeFeatures), this.version));
 	}
 
 }

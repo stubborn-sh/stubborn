@@ -179,7 +179,7 @@ export default function Layout() {
             ))}
           </nav>
           <div className="p-4 border-t border-sidebar-border text-xs text-muted-foreground">
-            v0.1.0-SNAPSHOT
+            {brokerInfo?.version ? `v${brokerInfo.version}` : null}
           </div>
         </aside>
         <main className="flex-1 overflow-auto p-4 md:p-8">
