@@ -16,7 +16,6 @@
 package sh.stubborn.oss.publisher;
 
 import java.net.http.HttpClient;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
@@ -24,11 +23,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.http.HttpStatusCode;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 /**
  * Handles REST API calls to the broker for application registration and contract
@@ -37,8 +37,6 @@ import org.springframework.web.client.RestClient;
 class BrokerContractPublisher {
 
 	private static final Logger log = LoggerFactory.getLogger(BrokerContractPublisher.class);
-
-	private static final MediaType JSON_UTF8 = new MediaType("application", "json", StandardCharsets.UTF_8);
 
 	private final RestClient restClient;
 
@@ -59,7 +57,7 @@ class BrokerContractPublisher {
 		try {
 			ResponseEntity<Map> response = this.restClient.post()
 				.uri("/api/v1/applications")
-				.contentType(JSON_UTF8)
+				.contentType(APPLICATION_JSON)
 				.body(Map.of("name", appName, "description", (description != null) ? description : "", "owner", owner))
 				.retrieve()
 				.toEntity(Map.class);
@@ -89,7 +87,7 @@ class BrokerContractPublisher {
 		try {
 			ResponseEntity<Map> response = this.restClient.post()
 				.uri("/api/v1/applications/{app}/versions/{ver}/contracts", appName, version)
-				.contentType(JSON_UTF8)
+				.contentType(APPLICATION_JSON)
 				.body(Map.of("contractName", contract.name(), "content", contract.content(), "contentType",
 						contract.contentType()))
 				.retrieve()

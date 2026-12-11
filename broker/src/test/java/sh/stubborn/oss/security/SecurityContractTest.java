@@ -50,6 +50,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static sh.stubborn.contract.wiremock.restdocs.SpringCloudContractRestDocs.dslContract;
+import static sh.stubborn.oss.JsonContentTypePreprocessor.withoutJsonCharset;
+import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessRequest;
 import static org.springframework.restdocs.mockmvc.MockMvcRestDocumentation.document;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -164,7 +166,7 @@ class SecurityContractTest {
 	}
 
 	private static RestDocumentationResultHandler contractDocument(String identifier) {
-		return document(identifier, dslContract());
+		return document(identifier, preprocessRequest(withoutJsonCharset()), dslContract());
 	}
 
 }
