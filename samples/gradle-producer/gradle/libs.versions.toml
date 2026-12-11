@@ -1,5 +1,5 @@
 [versions]
-spring-boot = "4.0.3"
+spring-boot = "4.1.2"
 springCloudBom = "2025.1.1"
 stubbornContract = "0.1.2"
 

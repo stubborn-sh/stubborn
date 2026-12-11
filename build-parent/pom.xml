@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.0.3</version>
+		<version>4.1.2</version>
 		<relativePath/>
 	</parent>
 
@@ -44,7 +44,9 @@
 		<java.version>25</java.version>
 
 		<!-- Spring ecosystem -->
-		<spring-cloud.version>2025.1.1</spring-cloud.version>
+		<spring-cloud.version>2025.1.5</spring-cloud.version>
+		<!-- Spring Cloud Contract left the Spring Cloud release train after 2025.1.2; 5.0.3 is its last release. -->
+		<spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
 		<!-- Stubborn Contract (continuation of Spring Cloud Contract). -->
 		<stubborn-contract.version>0.1.2</stubborn-contract.version>
 		<spring-ai.version>2.0.0-M3</spring-ai.version>
@@ -128,6 +130,13 @@
 				<groupId>org.springframework.cloud</groupId>
 				<artifactId>spring-cloud-dependencies</artifactId>
 				<version>${spring-cloud.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springframework.cloud</groupId>
+				<artifactId>spring-cloud-contract-dependencies</artifactId>
+				<version>${spring-cloud-contract.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
