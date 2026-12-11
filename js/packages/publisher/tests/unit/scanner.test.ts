@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { scanContracts } from "../../src/scanner.js";
+import { scanContracts, scanContractsWithFiles } from "../../src/scanner.js";
 import * as fs from "node:fs/promises";
 
 vi.mock("node:fs/promises");
@@ -179,4 +179,151 @@ describe("scanContracts", () => {
     expect(contracts).toHaveLength(0);
     expect(mockReadFile).not.toHaveBeenCalled();
   });
+});
+
+describe("scanContractsWithFiles", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  /** Files on disk: text read as UTF-8 when an encoding is asked, as raw bytes otherwise. */
+  function mockDisk(files: Record<string, string | Buffer>): void {
+    mockReadFile.mockImplementation(((path: unknown, encoding?: unknown) => {
+      const content = files[String(path)];
+      if (content === undefined) return Promise.reject(new Error(`ENOENT ${String(path)}`));
+      const bytes = typeof content === "string" ? Buffer.from(content, "utf-8") : content;
+      return Promise.resolve(encoding === undefined ? bytes : bytes.toString("utf-8"));
+    }) as unknown as typeof fs.readFile);
+  }
+
+  it("should_return_the_referenced_files_relative_to_the_scan_root_as_raw_bytes", async () => {
+    mockReaddir
+      .mockResolvedValueOnce([
+        dirent("orders", true),
+        dirent("shared.json", false),
+      ] as unknown as fs.Dirent[])
+      .mockResolvedValueOnce([
+        dirent("get.yaml", false),
+        dirent("photo.png", false),
+      ] as unknown as fs.Dirent[]);
+    const photo = Buffer.from([0, 255, 128]);
+    mockDisk({
+      "/contracts/orders/get.yaml": [
+        "request:",
+        "  method: POST",
+        "  url: /orders",
+        "  multipart:",
+        "    named:",
+        "      - paramName: photo",
+        "        fileName: photo.png",
+        "        fileContentFromFileAsBytes: photo.png",
+        "response:",
+        "  status: 200",
+        "  bodyFromFile: ../shared.json",
+      ].join("\n"),
+      "/contracts/orders/photo.png": photo,
+      "/contracts/shared.json": '{"ok": true}',
+    });
+
+    const scan = await scanContractsWithFiles("/contracts");
+
+    expect(scan.contracts.map((c) => c.contractName)).toEqual(["orders/get.yaml"]);
+    expect(scan.files.map((f) => f.path)).toEqual(["orders/photo.png", "shared.json"]);
+    expect(scan.files[0]?.content).toEqual(photo);
+    expect(scan.files[1]?.content.toString("utf-8")).toBe('{"ok": true}');
+    expect(scan.files[0]?.referencedBy).toEqual(["orders/get.yaml"]);
+    expect(scan.problems).toEqual([]);
+  });
+
+  it("should_return_the_avro_schema_a_kafka_contract_references", async () => {
+    mockReaddir
+      .mockResolvedValueOnce([
+        dirent("messaging", true),
+        dirent("schemas", true),
+      ] as unknown as fs.Dirent[])
+      .mockResolvedValueOnce([dirent("order_created.yml", false)] as unknown as fs.Dirent[])
+      .mockResolvedValueOnce([dirent("order.avsc", false)] as unknown as fs.Dirent[]);
+    const schema = '{"type": "record", "name": "Order", "fields": []}';
+    mockDisk({
+      "/contracts/messaging/order_created.yml": [
+        "label: order_created",
+        "outputMessage:",
+        "  sentTo: orders",
+        "  body:",
+        "    id: 1",
+        "metadata:",
+        "  kafka:",
+        "    avro:",
+        "      schemaFromFile: '../schemas/order.avsc'",
+      ].join("\n"),
+      "/contracts/schemas/order.avsc": schema,
+    });
+
+    const scan = await scanContractsWithFiles("/contracts");
+
+    expect(scan.contracts.map((c) => c.contractName)).toEqual(["messaging/order_created.yml"]);
+    expect(scan.files.map((f) => [f.path, f.content.toString("utf-8")])).toEqual([
+      ["schemas/order.avsc", schema],
+    ]);
+  });
+
+  it("should_read_a_file_referenced_by_several_contracts_once", async () => {
+    mockReaddir.mockResolvedValueOnce([
+      dirent("a.yaml", false),
+      dirent("b.yaml", false),
+      dirent("body.json", false),
+    ] as unknown as fs.Dirent[]);
+    mockDisk({
+      "/contracts/a.yaml": "response:\n  bodyFromFile: body.json",
+      "/contracts/b.yaml": "response:\n  bodyFromFileAsBytes: ./body.json",
+      "/contracts/body.json": "{}",
+    });
+
+    const scan = await scanContractsWithFiles("/contracts");
+
+    expect(scan.files.map((f) => [f.path, f.referencedBy])).toEqual([
+      ["body.json", ["a.yaml", "b.yaml"]],
+    ]);
+    const byteReads = mockReadFile.mock.calls.filter(
+      ([path, encoding]) => path === "/contracts/body.json" && encoding === undefined,
+    );
+    expect(byteReads).toHaveLength(1);
+  });
+
+  it("should_report_a_referenced_file_missing_on_disk", async () => {
+    mockReaddir.mockResolvedValueOnce([dirent("a.yaml", false)] as unknown as fs.Dirent[]);
+    mockDisk({ "/contracts/a.yaml": "response:\n  bodyFromFile: missing.json" });
+
+    const scan = await scanContractsWithFiles("/contracts");
+
+    expect(scan.files).toEqual([]);
+    expect(scan.problems).toEqual([
+      {
+        contractName: "a.yaml",
+        reference: "missing.json",
+        message: 'Referenced file "missing.json" cannot be read: ENOENT /contracts/missing.json',
+      },
+    ]);
+  });
+
+  it.each(["../../outside.json", "/etc/passwd"])(
+    "should_report_a_reference_outside_the_contracts_directory_without_reading_it_%s",
+    async (reference) => {
+      mockReaddir.mockResolvedValueOnce([dirent("orders", true)] as unknown as fs.Dirent[]);
+      mockReaddir.mockResolvedValueOnce([dirent("a.yaml", false)] as unknown as fs.Dirent[]);
+      mockDisk({ "/contracts/orders/a.yaml": `response:\n  bodyFromFile: ${reference}` });
+
+      const scan = await scanContractsWithFiles("/contracts");
+
+      expect(scan.files).toEqual([]);
+      expect(scan.problems).toEqual([
+        {
+          contractName: "orders/a.yaml",
+          reference,
+          message: `Referenced file "${reference}" is outside the contracts directory`,
+        },
+      ]);
+      expect(mockReadFile).toHaveBeenCalledTimes(1);
+    },
+  );
 });

@@ -28,6 +28,7 @@ import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler;
 import org.springframework.test.web.servlet.MockMvc;
 
 import sh.stubborn.oss.application.ApplicationService;
+import sh.stubborn.oss.contract.ContractFileService;
 import sh.stubborn.oss.contract.ContractService;
 import sh.stubborn.oss.dependency.DependencyService;
 import sh.stubborn.oss.environment.DeploymentService;
@@ -81,6 +82,10 @@ class SecurityContractTest {
 	@SuppressWarnings("unused")
 	@MockitoBean
 	ContractService contractService;
+
+	@SuppressWarnings("unused")
+	@MockitoBean
+	ContractFileService contractFileService;
 
 	@SuppressWarnings("unused")
 	@MockitoBean

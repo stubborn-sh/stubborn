@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -59,6 +60,8 @@ class BrokerStubDownloader implements StubDownloader {
 	private static final Logger log = LoggerFactory.getLogger(BrokerStubDownloader.class);
 
 	private static final int CONTRACTS_PAGE_SIZE = 100;
+
+	private static final int FILES_PAGE_SIZE = 100;
 
 	private final RestClient restClient;
 
@@ -117,12 +120,20 @@ class BrokerStubDownloader implements StubDownloader {
 			Files.createDirectories(contractsDir);
 			Path mappingsDir = tempDir.resolve("mappings");
 			Files.createDirectories(mappingsDir);
+			// Referenced files first: converting a contract resolves its bodyFromFile
+			// (and schemaFromFile) relative to the contract file.
+			writeReferencedFiles(appName, version, contractsDir);
 			for (Map<String, Object> contract : contracts) {
 				String name = (String) contract.get("contractName");
 				String content = (String) contract.get("content");
-				if (name != null && content != null) {
-					Path contractFile = contractsDir
-						.resolve(contractFileName(name, (String) contract.get("contentType")));
+				if (name == null || content == null) {
+					continue;
+				}
+				// A contract name that resolves outside the contracts directory is
+				// skipped, as a referenced file's path is.
+				Path contractFile = insideOf(contractsDir,
+						contractFileName(name, (String) contract.get("contentType")));
+				if (contractFile != null) {
 					// contractName may carry a subdirectory (e.g.
 					// "order/shouldCreateOrder"), so
 					// create the parent directory before writing the nested contract
@@ -143,6 +154,83 @@ class BrokerStubDownloader implements StubDownloader {
 		catch (IOException ex) {
 			throw new IllegalStateException("Failed to write contracts to temp directory", ex);
 		}
+	}
+
+	/**
+	 * Downloads every page of the files the version's contracts reference and writes each
+	 * under the contracts directory at its path. A broker without the files endpoint
+	 * (404) or one that fails to answer leaves the stubs without them: contracts that
+	 * reference no file still work.
+	 */
+	@SuppressWarnings("unchecked")
+	private void writeReferencedFiles(String appName, String version, Path contractsDir) throws IOException {
+		int page = 0;
+		boolean last = false;
+		while (!last) {
+			ResponseEntity<String> response = this.restClient.get()
+				.uri("/api/v1/applications/{app}/versions/{ver}/files?page={page}&size={size}", appName, version, page,
+						FILES_PAGE_SIZE)
+				.retrieve()
+				.toEntity(String.class);
+			String json = response.getBody();
+			if (response.getStatusCode().isError() || json == null || json.isBlank()) {
+				if (response.getStatusCode().value() != HttpStatus.NOT_FOUND.value()) {
+					log.warn("Could not download referenced files for {}:{} (HTTP {})", appName, version,
+							response.getStatusCode().value());
+				}
+				return;
+			}
+			Map<String, Object> body;
+			try {
+				body = this.objectMapper.readValue(json, Map.class);
+			}
+			catch (JacksonException ex) {
+				log.warn("Broker returned invalid JSON for referenced files of {}:{}", appName, version, ex);
+				return;
+			}
+			if (!(body.get("content") instanceof List<?> files)) {
+				return;
+			}
+			for (Object item : files) {
+				if (item instanceof Map<?, ?> file && file.get("path") instanceof String path
+						&& file.get("content") instanceof String content) {
+					writeReferencedFile(contractsDir, path, content);
+				}
+			}
+			last = files.isEmpty() || !Boolean.FALSE.equals(body.get("last"));
+			page++;
+		}
+	}
+
+	private static void writeReferencedFile(Path contractsDir, String path, String base64Content) throws IOException {
+		Path target = insideOf(contractsDir, path);
+		if (target == null) {
+			return;
+		}
+		Path parent = target.getParent();
+		if (parent != null) {
+			Files.createDirectories(parent);
+		}
+		try {
+			Files.write(target, Base64.getDecoder().decode(base64Content));
+		}
+		catch (IllegalArgumentException ex) {
+			log.warn("Ignoring broker file [{}]: its content is not valid Base64", path);
+		}
+	}
+
+	/**
+	 * Resolves a broker-supplied relative path under the given directory, or returns
+	 * {@code null} (and warns) when it would land outside it.
+	 */
+	static @Nullable Path insideOf(Path directory, String relativePath) {
+		Path root = directory.toAbsolutePath().normalize();
+		Path target = root.resolve(relativePath).normalize();
+		if (!target.startsWith(root) || target.equals(root)) {
+			log.warn("Ignoring broker path [{}]: it resolves outside {}", relativePath, root);
+			return null;
+		}
+		return target;
 	}
 
 	/**

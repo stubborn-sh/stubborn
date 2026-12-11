@@ -22,6 +22,8 @@ vi.mock("@stubborn-sh/stub-server", () => ({
 vi.mock("@stubborn-sh/broker-client", async () => ({
   // The real content-type check, so loaders are tested against the broker's actual types.
   isYamlContract: (await import("../../../broker-client/src/content-types.js")).isYamlContract,
+  // The real contract file helpers, reading the files through the client's listContractFiles.
+  ...(await import("../../../broker-client/src/contract-files.js")),
   fetchAllPages: vi.fn().mockResolvedValue([
     {
       contractName: "contract1.yaml",
@@ -43,6 +45,8 @@ vi.mock("@stubborn-sh/broker-client", async () => ({
 }));
 
 import { loadFromDirectory, loadFromBroker } from "../../src/contract-loader.js";
+import { parseContracts } from "@stubborn-sh/stub-server";
+import { BrokerNotFoundError } from "../../../broker-client/src/errors.js";
 import type { BrokerClient } from "@stubborn-sh/broker-client";
 
 describe("loadFromDirectory", () => {
@@ -103,8 +107,38 @@ describe("loadFromDirectory", () => {
 });
 
 describe("loadFromBroker", () => {
+  function clientWithFiles(listContractFiles: ReturnType<typeof vi.fn>): BrokerClient {
+    return { listContractFiles } as unknown as BrokerClient;
+  }
+
+  function readFileGivenToTheParser(): ((path: string) => Uint8Array | undefined) | undefined {
+    return vi.mocked(parseContracts).mock.calls.at(-1)?.[2]?.readFile;
+  }
+
+  it("should_give_the_parser_the_files_published_with_the_contracts", async () => {
+    const listContractFiles = vi.fn().mockResolvedValue({
+      content: [{ path: "published-from-jvm.json", content: Buffer.from("{}").toString("base64") }],
+      totalPages: 1,
+    });
+
+    await loadFromBroker(clientWithFiles(listContractFiles), "my-app", "1.0.0");
+
+    expect(listContractFiles).toHaveBeenCalledWith("my-app", "1.0.0", { page: 0, size: 20 });
+    const readFile = readFileGivenToTheParser();
+    expect(new TextDecoder().decode(readFile?.("published-from-jvm.json"))).toBe("{}");
+    expect(readFile?.("missing.json")).toBeUndefined();
+  });
+
+  it("should_load_contracts_from_a_broker_without_contract_files", async () => {
+    const listContractFiles = vi.fn().mockRejectedValue(new BrokerNotFoundError());
+
+    const contracts = await loadFromBroker(clientWithFiles(listContractFiles), "my-app", "1.0.0");
+
+    expect(contracts).toHaveLength(2);
+  });
+
   it("should_filter_to_yaml_contracts_only", async () => {
-    const client = {} as BrokerClient;
+    const client = clientWithFiles(vi.fn().mockResolvedValue({ content: [], totalPages: 0 }));
     const contracts = await loadFromBroker(client, "my-app", "1.0.0");
 
     // The YAML contracts are loaded — including the one the Java publisher stored — but not JSON.

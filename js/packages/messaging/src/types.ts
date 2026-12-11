@@ -65,10 +65,11 @@ export interface MessagingStubConfig {
   readonly token?: string;
   /**
    * Reads a file that a contract from the broker references (`outputMessage.bodyFromFile`,
-   * `outputMessage.bodyFromFileAsBytes`): the broker stores contracts, not these files. Given
-   * the broker contract name and the path as written in the contract (relative to the contract
-   * file); returns undefined when the file does not exist. Without it, triggering such a
-   * contract fails with an error naming the missing file.
+   * `outputMessage.bodyFromFileAsBytes`), given the broker contract name and the path as written
+   * in the contract (relative to the contract file); returns undefined when it has no such file.
+   * It is asked first; the files published to the broker with the contracts are read when it
+   * returns undefined (or is not given). When neither has the file, triggering such a contract
+   * fails with an error naming the missing file.
    */
   readonly readContractFile?: (
     contractName: string,

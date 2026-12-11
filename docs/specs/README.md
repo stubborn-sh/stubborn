@@ -38,6 +38,7 @@
 | 38 | Security Hardening | [038-security-hardening.md](038-security-hardening.md) | Done |
 | 39 | Data Integrity | [039-data-integrity.md](039-data-integrity.md) | Done |
 | 40 | MCP AI Features | [040-mcp-ai-features.md](040-mcp-ai-features.md) | Planned |
+| 42 | Contract Files | [042-contract-files.md](042-contract-files.md) | Done |
 
 ## Cross-Cutting Concerns
 
