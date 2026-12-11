@@ -41,6 +41,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static sh.stubborn.contract.wiremock.restdocs.SpringCloudContractRestDocs.dslContract;
+import static sh.stubborn.oss.JsonContentTypePreprocessor.withoutJsonCharset;
+import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessRequest;
 import static org.springframework.restdocs.mockmvc.MockMvcRestDocumentation.document;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -150,7 +152,7 @@ class WebhookContractTest {
 	}
 
 	private static RestDocumentationResultHandler contractDocument(String identifier) {
-		return document(identifier, dslContract());
+		return document(identifier, preprocessRequest(withoutJsonCharset()), dslContract());
 	}
 
 }
