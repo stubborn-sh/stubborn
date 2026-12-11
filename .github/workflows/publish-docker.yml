@@ -52,7 +52,22 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: ${{ env.JAVA_DISTRIBUTION }}
-          cache: maven
+
+      - name: Cache Maven repository
+        # Falls back to the nearest older cache when a pom changes, so a PR only
+        # downloads the delta instead of the whole tree (Maven Central answers a
+        # cold download from shared runner IPs with 429 Too Many Requests).
+        # sh/stubborn is left out: our own modules are rebuilt every run, and
+        # Stubborn Contract snapshots must always resolve fresh.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+            !~/.m2/repository/sh/stubborn
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
 
       - name: Build broker image
         # The broker binds spring-boot's `build-image-no-fork` goal to the
