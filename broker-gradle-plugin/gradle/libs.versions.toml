@@ -1,5 +1,5 @@
 [versions]
-spring-boot = "4.0.3"
+spring-boot = "4.1.2"
 jackson = "3.1.0"
 broker-publisher = "0.5.0-SNAPSHOT"
 junit = "6.0.3"
