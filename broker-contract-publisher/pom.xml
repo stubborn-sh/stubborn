@@ -30,6 +30,12 @@
 			<scope>provided</scope>
 		</dependency>
 
+		<!-- Contract specification: the @FileKey fields name the keys that reference files -->
+		<dependency>
+			<groupId>sh.stubborn</groupId>
+			<artifactId>stubborn-contract-verifier</artifactId>
+		</dependency>
+
 		<!-- Null safety -->
 		<dependency>
 			<groupId>org.jspecify</groupId>

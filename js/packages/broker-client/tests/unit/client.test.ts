@@ -157,6 +157,100 @@ describe("BrokerClient", () => {
     });
   });
 
+  // ── Contract files ──────────────────────────────────────────────────
+
+  describe("contract files", () => {
+    function calledUrl(fetchFn: typeof globalThis.fetch): string {
+      return (fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as string;
+    }
+
+    function calledInit(fetchFn: typeof globalThis.fetch): RequestInit {
+      return (fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as RequestInit;
+    }
+
+    const file = {
+      id: "1",
+      version: "1.0.0",
+      path: "orders/payload.json",
+      content: "eyJpZCI6MX0=",
+      contentHash: "abc",
+      branch: null,
+      createdAt: "2026-01-01",
+    };
+
+    it("should_list_contract_files", async () => {
+      const page = { content: [file], page: 0, size: 20, totalElements: 1, totalPages: 1 };
+      const fetchFn = mockFetch(200, page);
+      const result = await client(fetchFn).listContractFiles("my-app", "1.0.0", {
+        page: 2,
+        size: 5,
+      });
+      expect(result).toEqual(page);
+      expect(calledUrl(fetchFn)).toBe(
+        "http://localhost:8080/api/v1/applications/my-app/versions/1.0.0/files?page=2&size=5",
+      );
+      expect(calledInit(fetchFn).method).toBe("GET");
+    });
+
+    it("should_get_contract_file_keeping_the_slashes_of_its_path", async () => {
+      const fetchFn = mockFetch(200, file);
+      const result = await client(fetchFn).getContractFile(
+        "my-app",
+        "1.0.0",
+        "orders/my payload#1.json",
+      );
+      expect(result).toEqual(file);
+      expect(calledUrl(fetchFn)).toBe(
+        "http://localhost:8080/api/v1/applications/my-app/versions/1.0.0/files/orders/my%20payload%231.json",
+      );
+    });
+
+    it("should_publish_contract_file", async () => {
+      const fetchFn = mockFetch(201, file);
+      const result = await client(fetchFn).publishContractFile("my-app", "1.0.0", {
+        path: "orders/payload.json",
+        content: "eyJpZCI6MX0=",
+        branch: "main",
+      });
+      expect(result).toEqual(file);
+      expect(calledUrl(fetchFn)).toBe(
+        "http://localhost:8080/api/v1/applications/my-app/versions/1.0.0/files",
+      );
+      expect(calledInit(fetchFn).method).toBe("POST");
+      expect(JSON.parse(calledInit(fetchFn).body as string)).toEqual({
+        path: "orders/payload.json",
+        content: "eyJpZCI6MX0=",
+        branch: "main",
+      });
+    });
+
+    it("should_surface_an_already_published_contract_file_as_a_conflict", async () => {
+      const fetchFn = mockFetch(409, {
+        code: "CONTRACT_FILE_ALREADY_EXISTS",
+        message: "Contract file already exists",
+      });
+      await expect(
+        client(fetchFn).publishContractFile("my-app", "1.0.0", { path: "a.json", content: "" }),
+      ).rejects.toBeInstanceOf(BrokerConflictError);
+    });
+
+    it("should_delete_contract_file", async () => {
+      const fetchFn = mockFetchNoBody(204);
+      await client(fetchFn).deleteContractFile("my-app", "1.0.0", "orders/payload.json");
+      expect(calledUrl(fetchFn)).toBe(
+        "http://localhost:8080/api/v1/applications/my-app/versions/1.0.0/files/orders/payload.json",
+      );
+      expect(calledInit(fetchFn).method).toBe("DELETE");
+    });
+
+    it("should_surface_a_missing_contract_file_as_not_found", async () => {
+      const fetchFn = mockFetch(404, { code: "CONTRACT_FILE_NOT_FOUND", message: "Not found" });
+      await expect(
+        client(fetchFn).getContractFile("my-app", "1.0.0", "missing.json"),
+      ).rejects.toBeInstanceOf(BrokerNotFoundError);
+    });
+  });
+
   // ── Verifications ───────────────────────────────────────────────────
 
   describe("verifications", () => {

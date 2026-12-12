@@ -4,6 +4,11 @@ export type { BrokerClientConfig } from "./config.js";
 export { resolveConfig, buildAuthHeader } from "./config.js";
 export { pageIterator, fetchAllPages } from "./pagination.js";
 export {
+  resolveContractFilePath,
+  brokerContractFileReader,
+  fetchAllContractFiles,
+} from "./contract-files.js";
+export {
   BrokerApiError,
   BrokerAuthError,
   BrokerForbiddenError,
@@ -18,6 +23,8 @@ export type {
   UpdateApplicationRequest,
   ContractResponse,
   PublishContractRequest,
+  ContractFileResponse,
+  PublishContractFileRequest,
   VerificationResponse,
   VerificationStatus,
   RecordVerificationRequest,

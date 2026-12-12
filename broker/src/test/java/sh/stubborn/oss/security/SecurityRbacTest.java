@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import sh.stubborn.oss.application.ApplicationService;
+import sh.stubborn.oss.contract.ContractFileService;
 import sh.stubborn.oss.contract.ContractService;
 import sh.stubborn.oss.dependency.DependencyService;
 import sh.stubborn.oss.environment.DeploymentService;
@@ -74,6 +75,10 @@ class SecurityRbacTest {
 	@SuppressWarnings("unused")
 	@MockitoBean
 	ContractService contractService;
+
+	@SuppressWarnings("unused")
+	@MockitoBean
+	ContractFileService contractFileService;
 
 	@SuppressWarnings("unused")
 	@MockitoBean

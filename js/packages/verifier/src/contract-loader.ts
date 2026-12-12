@@ -2,7 +2,12 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { BrokerClient } from "@stubborn-sh/broker-client";
 import { contractFileReader, parseContracts, type ParsedContract } from "@stubborn-sh/stub-server";
-import { fetchAllPages, isYamlContract } from "@stubborn-sh/broker-client";
+import {
+  brokerContractFileReader,
+  fetchAllContractFiles,
+  fetchAllPages,
+  isYamlContract,
+} from "@stubborn-sh/broker-client";
 
 /** Load contracts from a local directory. */
 export async function loadFromDirectory(directory: string): Promise<readonly ParsedContract[]> {
@@ -35,15 +40,24 @@ async function walkDir(
   }
 }
 
-/** Load contracts from the broker API. */
+/**
+ * Load contracts from the broker API, with the files they reference (`bodyFromFile`…) read from
+ * the files published with them.
+ */
 export async function loadFromBroker(
   client: BrokerClient,
   applicationName: string,
   version: string,
 ): Promise<readonly ParsedContract[]> {
-  const contracts = await fetchAllPages((params) =>
-    client.listContracts(applicationName, version, params),
-  );
+  const [contracts, files] = await Promise.all([
+    fetchAllPages((params) => client.listContracts(applicationName, version, params)),
+    fetchAllContractFiles(client, applicationName, version),
+  ]);
+  const readBrokerFile = brokerContractFileReader(files);
 
-  return contracts.filter(isYamlContract).flatMap((c) => parseContracts(c.contractName, c.content));
+  return contracts.filter(isYamlContract).flatMap((c) =>
+    parseContracts(c.contractName, c.content, {
+      readFile: (path) => readBrokerFile(c.contractName, path),
+    }),
+  );
 }

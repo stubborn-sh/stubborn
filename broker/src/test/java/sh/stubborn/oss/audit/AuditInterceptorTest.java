@@ -156,6 +156,12 @@ class AuditInterceptorTest {
 	}
 
 	@Test
+	void should_resolve_resource_type_for_contract_files() {
+		assertThat(this.interceptor.resolveResourceType("/api/v1/applications/app/versions/1.0.0/files/avro/Book.avsc"))
+			.isEqualTo(AuditResourceType.CONTRACT_FILE);
+	}
+
+	@Test
 	void should_resolve_resource_type_for_maven_import() {
 		assertThat(this.interceptor.resolveResourceType("/api/v1/maven/sources"))
 			.isEqualTo(AuditResourceType.MAVEN_SOURCE);

@@ -61,9 +61,24 @@ export function createContractCommand(
       if (result.published.length > 0) {
         console.log(formatSuccess(`Published ${String(result.published.length)} contract(s).`));
       }
+      if (result.publishedFiles.length > 0) {
+        console.log(
+          formatSuccess(`Published ${String(result.publishedFiles.length)} referenced file(s).`),
+        );
+      }
+      if (result.existingFiles.length > 0) {
+        console.log(
+          formatSuccess(
+            `${String(result.existingFiles.length)} referenced file(s) were already published.`,
+          ),
+        );
+      }
       if (result.errors.length > 0) {
         for (const err of result.errors) {
-          console.error(formatError(`Failed to publish ${err.contractName}: ${err.error.message}`));
+          const file = err.filePath !== undefined ? ` (file ${err.filePath})` : "";
+          console.error(
+            formatError(`Failed to publish ${err.contractName}${file}: ${err.error.message}`),
+          );
         }
       }
     });

@@ -4,7 +4,13 @@ import {
   loadFromDirectory,
   type ParsedContract,
 } from "@stubborn-sh/stub-server";
-import { BrokerClient, fetchAllPages, isYamlContract } from "@stubborn-sh/broker-client";
+import {
+  BrokerClient,
+  brokerContractFileReader,
+  fetchAllContractFiles,
+  fetchAllPages,
+  isYamlContract,
+} from "@stubborn-sh/broker-client";
 import { fetchStubsJar, loadLocalJar, type MavenStubsJar } from "./jar-fetcher.js";
 
 /** Configuration for setting up stubs from the broker. */
@@ -131,13 +137,17 @@ async function loadFromBroker(config: BrokerStubsConfig): Promise<readonly Parse
     token: config.token,
   });
 
-  const contractResponses = await fetchAllPages((params) =>
-    client.listContracts(config.applicationName, config.version, params),
-  );
+  const [contractResponses, files] = await Promise.all([
+    fetchAllPages((params) => client.listContracts(config.applicationName, config.version, params)),
+    fetchAllContractFiles(client, config.applicationName, config.version),
+  ]);
+  const readBrokerFile = brokerContractFileReader(files);
 
-  return contractResponses
-    .filter(isYamlContract)
-    .flatMap((c) => parseContracts(c.contractName, c.content));
+  return contractResponses.filter(isYamlContract).flatMap((c) =>
+    parseContracts(c.contractName, c.content, {
+      readFile: (path) => readBrokerFile(c.contractName, path),
+    }),
+  );
 }
 
 function isBrokerConfig(config: SetupStubsConfig): config is BrokerStubsConfig {

@@ -1,13 +1,18 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 
 const mockSetContracts = vi.fn();
 const mockStart = vi.fn().mockResolvedValue(12345);
 const mockStop = vi.fn().mockResolvedValue(undefined);
 
+const { listContractFiles } = vi.hoisted(() => ({ listContractFiles: vi.fn() }));
+
 vi.mock("@stubborn-sh/broker-client", async () => ({
   // The real content-type check, so loaders are tested against the broker's actual types.
   isYamlContract: (await import("../../../broker-client/src/content-types.js")).isYamlContract,
+  // The real contract file helpers, reading the files through the client's listContractFiles.
+  ...(await import("../../../broker-client/src/contract-files.js")),
   BrokerClient: class {
+    listContractFiles = listContractFiles;
     listContracts = vi.fn().mockResolvedValue({
       content: [
         {
@@ -72,12 +77,52 @@ vi.mock("../../src/jar-fetcher.js", () => ({
 }));
 
 import { setupStubs, teardownStubs, getStubPort } from "../../src/setup-stubs.js";
-import { loadFromDirectory } from "@stubborn-sh/stub-server";
+import { loadFromDirectory, parseContracts } from "@stubborn-sh/stub-server";
+import { BrokerNotFoundError } from "../../../broker-client/src/errors.js";
 import { fetchStubsJar, loadLocalJar } from "../../src/jar-fetcher.js";
 
 describe("setupStubs", () => {
+  beforeEach(() => {
+    listContractFiles.mockReset();
+    listContractFiles.mockResolvedValue({ content: [], totalPages: 0 });
+  });
+
   afterEach(async () => {
     await teardownStubs();
+  });
+
+  const brokerConfig = {
+    brokerUrl: "http://localhost:8080",
+    applicationName: "my-app",
+    version: "1.0.0",
+  };
+
+  function readFileGivenToTheParser(): ((path: string) => Uint8Array | undefined) | undefined {
+    const options = vi.mocked(parseContracts).mock.calls.at(-1)?.[2];
+    return options?.readFile;
+  }
+
+  it("should_give_the_parser_the_files_published_with_the_contracts", async () => {
+    listContractFiles.mockResolvedValue({
+      content: [{ path: "body.json", content: Buffer.from('{"id":1}').toString("base64") }],
+      totalPages: 1,
+    });
+
+    await setupStubs(brokerConfig);
+
+    expect(listContractFiles).toHaveBeenCalledWith("my-app", "1.0.0", { page: 0, size: 20 });
+    const readFile = readFileGivenToTheParser();
+    expect(new TextDecoder().decode(readFile?.("body.json"))).toBe('{"id":1}');
+    expect(readFile?.("missing.json")).toBeUndefined();
+  });
+
+  it("should_load_contracts_from_a_broker_without_contract_files", async () => {
+    listContractFiles.mockRejectedValue(new BrokerNotFoundError());
+
+    const port = await setupStubs(brokerConfig);
+
+    expect(port).toBe(12345);
+    expect(readFileGivenToTheParser()?.("body.json")).toBeUndefined();
   });
 
   it("should_start_stub_server_from_broker_and_return_port", async () => {

@@ -186,9 +186,13 @@ public class ContractService {
 	}
 
 	static String computeContentHash(String content) {
+		return computeContentHash(content.getBytes(StandardCharsets.UTF_8));
+	}
+
+	static String computeContentHash(byte[] content) {
 		try {
 			MessageDigest digest = MessageDigest.getInstance("SHA-256");
-			byte[] hash = digest.digest(content.getBytes(StandardCharsets.UTF_8));
+			byte[] hash = digest.digest(content);
 			return HexFormat.of().formatHex(hash);
 		}
 		catch (NoSuchAlgorithmException ex) {

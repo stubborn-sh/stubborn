@@ -109,6 +109,9 @@ class AuditInterceptor implements HandlerInterceptor {
 		if (uri.contains("/contracts")) {
 			return AuditResourceType.CONTRACT;
 		}
+		if (uri.contains("/files")) {
+			return AuditResourceType.CONTRACT_FILE;
+		}
 		if (uri.contains("/verifications")) {
 			return AuditResourceType.VERIFICATION;
 		}
