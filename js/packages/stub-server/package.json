@@ -24,7 +24,7 @@
   "dependencies": {
     "@xmldom/xmldom": "0.9.12",
     "js-yaml": "^4.3.2",
-    "xpath": "0.0.34"
+    "xpath": "0.1.0"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
