@@ -16,6 +16,8 @@ jobs:
   publish:
     name: Publish Snapshots to Maven Central
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -46,9 +48,11 @@ jobs:
             maven-${{ runner.os }}-
 
       - name: Verify version is SNAPSHOT
+        id: version
         run: |
           VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout -pl build-parent)
           scripts/publish/verify-snapshot-version.sh "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build and test broker (generates RestDocs stubs)
         run: ./mvnw install -pl !e2e-tests
@@ -59,14 +63,17 @@ jobs:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
 
-      - name: Build Docker image
-        continue-on-error: true
-        run: ./mvnw spring-boot:build-image -pl broker -DskipTests
-
-      - name: Push Docker image
-        continue-on-error: true
-        run: |
-          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
-          VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout -pl build-parent)
-          docker push "mgrzejszczak/stubborn:${VERSION}"
-
+  # Builds amd64 and arm64 and fails the run when either does not reach Docker Hub.
+  docker:
+    name: Docker image
+    needs: publish
+    # One at a time: overlapping main builds share the <version>-<arch> tags, and could
+    # otherwise join an amd64 image and an arm64 image of different commits.
+    concurrency:
+      group: publish-snapshot-docker
+      cancel-in-progress: false
+    uses: ./.github/workflows/publish-docker.yml
+    with:
+      version: ${{ needs.publish.outputs.version }}
+      ref: ${{ github.sha }}
+    secrets: inherit

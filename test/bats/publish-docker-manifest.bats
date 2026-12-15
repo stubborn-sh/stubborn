@@ -67,3 +67,10 @@ teardown() {
 	run "$SCRIPT"
 	[ "$status" -ne 0 ]
 }
+
+@test "publish-docker-manifest: a snapshot never moves latest" {
+	run "$SCRIPT" "1.2.3-SNAPSHOT"
+	[ "$status" -eq 0 ]
+	[ "$(sed -n 1p "$CALLS")" = "buildx imagetools create --tag mgrzejszczak/stubborn:1.2.3-SNAPSHOT mgrzejszczak/stubborn:1.2.3-SNAPSHOT-amd64 mgrzejszczak/stubborn:1.2.3-SNAPSHOT-arm64" ]
+	[[ "$output" != *"latest"* ]]
+}

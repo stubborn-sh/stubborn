@@ -7,8 +7,10 @@ name: Publish Docker Image
 # manifest list under <version> and latest, so `docker pull` picks the right
 # variant for the host.
 #
-# Run on its own (workflow_dispatch) to (re)publish an existing tag, or from
-# release.yml (workflow_call) as part of a release.
+# Run on its own (workflow_dispatch) to (re)publish an existing tag, from
+# release.yml (workflow_call) as part of a release, or from publish-snapshots.yml
+# (workflow_call with `ref`) for every main build. A -SNAPSHOT version is never
+# tagged latest (see publish-docker-manifest.sh).
 
 on:
   workflow_dispatch:
@@ -19,8 +21,13 @@ on:
   workflow_call:
     inputs:
       version:
-        description: 'Version to build and push (e.g., 0.2.0) — must be an existing git tag v<version>'
+        description: 'Version to build and push (e.g., 0.2.0) — must match the POM version at the ref'
         required: true
+        type: string
+      ref:
+        description: 'Git ref to build. Defaults to the tag v<version>'
+        required: false
+        default: ''
         type: string
 
 permissions:
@@ -45,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: "v${{ inputs.version }}"
+          ref: ${{ inputs.ref || format('v{0}', inputs.version) }}
 
       - name: Set up JDK
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
@@ -94,10 +101,10 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: "v${{ inputs.version }}"
+          ref: ${{ inputs.ref || format('v{0}', inputs.version) }}
 
       - name: Log in to Docker Hub
         run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
 
-      - name: Create and verify version + latest manifests
+      - name: Create and verify the multi-arch manifests
         run: scripts/release/publish-docker-manifest.sh "${{ inputs.version }}"

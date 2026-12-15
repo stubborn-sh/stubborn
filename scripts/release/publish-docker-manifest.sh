@@ -4,7 +4,8 @@
 # push-docker-arch-image.sh pushes mgrzejszczak/stubborn:<version>-amd64 and
 # :<version>-arm64. This creates the :<version> and :latest manifest lists pointing at
 # both, straight on the registry (no local pull), then reads :<version> back and fails
-# unless both platforms are listed, so a release cannot silently ship one architecture.
+# unless both platforms are listed, so a publish cannot silently ship one architecture.
+# A -SNAPSHOT version never moves :latest, so a snapshot cannot become the default pull.
 # `docker login` happens in a preceding workflow step.
 #
 # Usage: publish-docker-manifest.sh <version>
@@ -20,10 +21,17 @@ for arch in "${ARCHES[@]}"; do
 	sources+=("${REPOSITORY}:${VERSION}-${arch}")
 done
 
-docker buildx imagetools create \
-	--tag "${REPOSITORY}:${VERSION}" \
-	--tag "${REPOSITORY}:latest" \
-	"${sources[@]}"
+tags=("${VERSION}")
+if [[ "${VERSION}" != *-SNAPSHOT ]]; then
+	tags+=(latest)
+fi
+
+tag_args=()
+for tag in "${tags[@]}"; do
+	tag_args+=(--tag "${REPOSITORY}:${tag}")
+done
+
+docker buildx imagetools create "${tag_args[@]}" "${sources[@]}"
 
 manifest="$(docker buildx imagetools inspect "${REPOSITORY}:${VERSION}")"
 echo "${manifest}"
@@ -41,4 +49,4 @@ if [[ ${#missing[@]} -gt 0 ]]; then
 	exit 1
 fi
 
-echo "Published ${REPOSITORY}:${VERSION} and :latest for: ${ARCHES[*]/#/linux/}"
+echo "Published ${REPOSITORY} (${tags[*]}) for: ${ARCHES[*]/#/linux/}"
