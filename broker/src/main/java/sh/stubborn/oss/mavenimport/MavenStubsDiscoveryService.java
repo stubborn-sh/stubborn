@@ -34,6 +34,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import static java.util.Arrays.stream;
+import static java.util.function.Predicate.not;
+
 @Service
 public class MavenStubsDiscoveryService {
 
@@ -219,19 +222,7 @@ public class MavenStubsDiscoveryService {
 	}
 
 	private static List<String> splitPath(String path) {
-		List<String> segments = new ArrayList<>();
-		int start = 0;
-		int idx;
-		while ((idx = path.indexOf('/', start)) >= 0) {
-			if (idx > start) {
-				segments.add(path.substring(start, idx));
-			}
-			start = idx + 1;
-		}
-		if (start < path.length()) {
-			segments.add(path.substring(start));
-		}
-		return segments;
+		return stream(path.split("/")).filter(not(String::isEmpty)).toList();
 	}
 
 	private void validateUrl(String url) {
