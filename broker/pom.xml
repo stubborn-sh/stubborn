@@ -493,7 +493,9 @@
 					</mutators>
 					<mutationThreshold>65</mutationThreshold>
 					<timestampedReports>false</timestampedReports>
-					<withHistory>true</withHistory>
+					<!-- Not withHistory: it overrides these paths with a temp file named after the project version -->
+					<historyInputFile>${project.basedir}/pitest-history.bin</historyInputFile>
+					<historyOutputFile>${project.basedir}/pitest-history.bin</historyOutputFile>
 				</configuration>
 			</plugin>
 
