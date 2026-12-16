@@ -833,7 +833,7 @@
             },
             {
               "matchesXPath": {
-                "expression": "/order/item/@qty",
+                "expression": "/order/item[2]/@qty",
                 "equalTo": "3"
               }
             },
@@ -1472,36 +1472,54 @@
               "matchesXPath": {
                 "expression": "/*[local-name()='r' and namespace-uri()='urn:d']/p:a/text()",
                 "equalTo": "1"
+              },
+              "xPathNamespaces": {
+                "p": "urn:p"
               }
             },
             {
               "matchesXPath": {
                 "expression": "/*[local-name()='r' and namespace-uri()='urn:d']/*[local-name()='b']/text()",
                 "equalTo": "2"
+              },
+              "xPathNamespaces": {
+                "p": "urn:p"
               }
             },
             {
               "matchesXPath": {
                 "expression": "/*[local-name()='r' and namespace-uri()='urn:d']/text()",
                 "equalTo": " note "
+              },
+              "xPathNamespaces": {
+                "p": "urn:p"
               }
             },
             {
               "matchesXPath": {
                 "expression": "/*[local-name()='r' and namespace-uri()='urn:d']/*[local-name()='c']/text()",
                 "equalTo": "cd"
+              },
+              "xPathNamespaces": {
+                "p": "urn:p"
               }
             },
             {
               "matchesXPath": {
                 "expression": "/*[local-name()='r' and namespace-uri()='urn:d']/namespace::p",
                 "equalTo": "urn:p"
+              },
+              "xPathNamespaces": {
+                "p": "urn:p"
               }
             },
             {
               "matchesXPath": {
                 "expression": "/*[local-name()='r' and namespace-uri()='urn:d']/*[local-name()='b']/@x",
                 "equalTo": "y"
+              },
+              "xPathNamespaces": {
+                "p": "urn:p"
               }
             }
           ]
@@ -3455,6 +3473,174 @@
       }
     ]
   },
+  "cases/w2/xml_namespaces.yml": {
+    "mappings": [
+      {
+        "id": "f7c807e4-d1b0-40ca-98c8-66df9d9084ac",
+        "request": {
+          "urlPath": "/soap",
+          "method": "POST",
+          "headers": {
+            "Content-Type": {
+              "equalTo": "application/xml"
+            }
+          },
+          "bodyPatterns": [
+            {
+              "matchesXPath": {
+                "expression": "/s:Envelope/s:Body/o:order/o:note/text()",
+                "equalTo": "hi"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders",
+                "s": "urn:soap"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/s:Envelope/namespace::s",
+                "equalTo": "urn:soap"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders",
+                "s": "urn:soap"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/s:Envelope/s:Body/o:order/@o:status",
+                "equalTo": "new"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders",
+                "s": "urn:soap"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/s:Envelope/s:Body/o:order/namespace::o",
+                "equalTo": "urn:orders"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders",
+                "s": "urn:soap"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/s:Envelope/s:Body/o:order/o:id/text()",
+                "matches": "[0-9]+"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders",
+                "s": "urn:soap"
+              }
+            }
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": "<soap/>",
+          "transformers": [
+            "response-template",
+            "stubborn-contract"
+          ]
+        },
+        "uuid": "f7c807e4-d1b0-40ca-98c8-66df9d9084ac"
+      },
+      {
+        "id": "5e612e1a-59d5-4c5e-b25c-cc90d2e70bd1",
+        "request": {
+          "urlPath": "/nested",
+          "method": "POST",
+          "headers": {
+            "Content-Type": {
+              "equalTo": "application/xml"
+            }
+          },
+          "bodyPatterns": [
+            {
+              "matchesXPath": {
+                "expression": "/envelope/*[local-name()='order' and namespace-uri()='urn:orders']/*[local-name()='line' and namespace-uri()='urn:lines']/text()",
+                "equalTo": "1"
+              },
+              "xPathNamespaces": {
+                "defaultNs": "urn:orders"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/envelope/*[local-name()='order' and namespace-uri()='urn:orders']/*[local-name()='id']/text()",
+                "equalTo": "2"
+              },
+              "xPathNamespaces": {
+                "defaultNs": "urn:orders"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/envelope/*[local-name()='order' and namespace-uri()='urn:orders']/*[local-name()='line' and namespace-uri()='urn:lines']/@sku",
+                "equalTo": "a"
+              },
+              "xPathNamespaces": {
+                "defaultNs": "urn:orders"
+              }
+            }
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": "<nested/>",
+          "transformers": [
+            "response-template",
+            "stubborn-contract"
+          ]
+        },
+        "uuid": "5e612e1a-59d5-4c5e-b25c-cc90d2e70bd1"
+      },
+      {
+        "id": "6d7ed8f9-2492-4daa-bb0d-5ce6c2a35889",
+        "request": {
+          "urlPath": "/declared",
+          "method": "POST",
+          "headers": {
+            "Content-Type": {
+              "equalTo": "application/xml"
+            }
+          },
+          "bodyPatterns": [
+            {
+              "matchesXPath": {
+                "expression": "/order/id/text()",
+                "equalTo": "1"
+              },
+              "xPathNamespaces": {
+                "xsi": "http://www.w3.org/2001/XMLSchema-instance"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/order/namespace::xsi",
+                "equalTo": "http://www.w3.org/2001/XMLSchema-instance"
+              },
+              "xPathNamespaces": {
+                "xsi": "http://www.w3.org/2001/XMLSchema-instance"
+              }
+            }
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": "<declared/>",
+          "transformers": [
+            "response-template",
+            "stubborn-contract"
+          ]
+        },
+        "uuid": "6d7ed8f9-2492-4daa-bb0d-5ce6c2a35889"
+      }
+    ]
+  },
   "cases/w2/xml_no_ct.yml": {
     "mappings": [
       {
@@ -3467,18 +3653,27 @@
               "matchesXPath": {
                 "expression": "/*[local-name()='root' and namespace-uri()='urn:x']/*[local-name()='id']/text()",
                 "equalTo": "12"
+              },
+              "xPathNamespaces": {
+                "defaultNs": "urn:x"
               }
             },
             {
               "matchesXPath": {
                 "expression": "/*[local-name()='root' and namespace-uri()='urn:x']/*[local-name()='sub']/*[local-name()='v']/text()",
                 "equalTo": "1"
+              },
+              "xPathNamespaces": {
+                "defaultNs": "urn:x"
               }
             },
             {
               "matchesXPath": {
                 "expression": "/*[local-name()='root' and namespace-uri()='urn:x']/*[local-name()='sub']/*[local-name()='v'][2]/text()",
                 "equalTo": "2"
+              },
+              "xPathNamespaces": {
+                "defaultNs": "urn:x"
               }
             }
           ]
@@ -3492,6 +3687,149 @@
           ]
         },
         "uuid": "65b8de35-65b4-450e-b697-7679187c73d3"
+      }
+    ]
+  },
+  "cases/w2/xml_repeated.yml": {
+    "mappings": [
+      {
+        "id": "9ebe937c-2a5d-4b2b-b3c6-d2fa6f3e2e61",
+        "request": {
+          "urlPath": "/sitemap",
+          "method": "POST",
+          "headers": {
+            "Content-Type": {
+              "equalTo": "application/xml"
+            }
+          },
+          "bodyPatterns": [
+            {
+              "matchesXPath": {
+                "expression": "/urlset/url/loc/text()",
+                "equalTo": "a"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/urlset/url[2]/loc/text()",
+                "equalTo": "b"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/urlset/url[2]/alt/text()",
+                "equalTo": "x"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/urlset/url[2]/alt[2]/text()",
+                "equalTo": "y"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/urlset/url[3]/loc/text()",
+                "equalTo": "c"
+              }
+            }
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": "<sitemap/>",
+          "transformers": [
+            "response-template",
+            "stubborn-contract"
+          ]
+        },
+        "uuid": "9ebe937c-2a5d-4b2b-b3c6-d2fa6f3e2e61"
+      },
+      {
+        "id": "6316d79e-4924-4941-a2d8-de80992cfb14",
+        "request": {
+          "urlPath": "/orders",
+          "method": "POST",
+          "headers": {
+            "Content-Type": {
+              "equalTo": "application/xml"
+            }
+          },
+          "bodyPatterns": [
+            {
+              "matchesXPath": {
+                "expression": "/o:orders/o:order/*[local-name()='line' and namespace-uri()='urn:lines']/text()",
+                "equalTo": "a"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/o:orders/note/text()",
+                "equalTo": "n"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/o:orders/o:order[2]/*[local-name()='line' and namespace-uri()='urn:lines']/text()",
+                "equalTo": "b"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/o:orders/namespace::o",
+                "equalTo": "urn:orders"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/o:orders/o:order/@id",
+                "equalTo": "1"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/o:orders/o:order[2]/@id",
+                "equalTo": "2"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders"
+              }
+            },
+            {
+              "matchesXPath": {
+                "expression": "/o:orders/o:order[2]/*[2]/text()",
+                "matches": "[a-z]"
+              },
+              "xPathNamespaces": {
+                "o": "urn:orders"
+              }
+            }
+          ]
+        },
+        "response": {
+          "status": 200,
+          "body": "<orders/>",
+          "transformers": [
+            "response-template",
+            "stubborn-contract"
+          ]
+        },
+        "uuid": "6316d79e-4924-4941-a2d8-de80992cfb14"
       }
     ]
   },
@@ -3961,12 +4299,18 @@
               "matchesXPath": {
                 "expression": "/ns1:customer/email/text()",
                 "equalTo": "customer@test.com"
+              },
+              "xPathNamespaces": {
+                "ns1": "http://demo.com/testns"
               }
             },
             {
               "matchesXPath": {
                 "expression": "/ns1:customer/namespace::ns1",
                 "equalTo": "http://demo.com/testns"
+              },
+              "xPathNamespaces": {
+                "ns1": "http://demo.com/testns"
               }
             }
           ]

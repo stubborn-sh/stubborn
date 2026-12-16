@@ -175,9 +175,41 @@ describe("documented differences from WireMock 3.13.2", () => {
     expect(verdict([{ matchesXPath: "/a[count(/node())=1]" }], " <a/>\n")).toBe(true);
   });
 
-  it("should_not_support_the_namespace_axis", () => {
-    const patterns = [{ matchesXPath: "/a/namespace::q", xPathNamespaces: { p: "urn:p" } }];
-    expect(verdict(patterns, '<a xmlns:q="urn:x"/>')).toBe(false);
+  // Verdicts of WireMock 3.13.2 (MatchesXPathPattern), the same with and without xPathNamespaces.
+  it.each([
+    ['<a xmlns:q="urn:q"/>', "/a/namespace::q", "urn:q", true],
+    ['<a xmlns:q="urn:q"/>', "/a/namespace::q", "urn:z", false],
+    ['<a xmlns:q="urn:q"/>', "/a/namespace::z", "urn:q", false],
+    ['<a xmlns:q="urn:q"><b/></a>', "/a/b/namespace::q", "urn:q", true],
+    ['<a xmlns:q="urn:q"><b xmlns:q="urn:r"/></a>', "/a/b/namespace::q", "urn:r", true],
+    ['<a xmlns:q="urn:q"><b xmlns:q="urn:r"/></a>', "/a/b/namespace::q", "urn:q", false],
+    ['<a><b xmlns:q="urn:q"/><b xmlns:q="urn:r"/></a>', "/a/b/namespace::q", "urn:r", true],
+    ['<a><b xmlns:q="urn:q"/><b xmlns:q="urn:r"/></a>', "/a/b[2]/namespace::q", "urn:r", true],
+    ["<a/>", "/a/namespace::xml", "http://www.w3.org/XML/1998/namespace", true],
+    ['<a xmlns="urn:d" xmlns:q="urn:q"/>', "/*[local-name()='a']/namespace::q", "urn:q", true],
+    ['<a xmlns:q="urn:a&amp;b"/>', "/a/namespace::q", "urn:a&b", true],
+    ['<a xmlns:q="urn:q" c="1"/>', "/a/@c/namespace::q", "urn:q", false],
+  ])("should_select_a_namespace_declaration: %s %s = %s", (body, expression, equalTo, expected) => {
+    const matchesXPath = { expression, equalTo };
+    expect(verdict([{ matchesXPath }], body)).toBe(expected);
+    expect(verdict([{ matchesXPath, xPathNamespaces: { k: "urn:k" } }], body)).toBe(expected);
+  });
+
+  it("should_match_a_bare_namespace_declaration_only_when_it_is_in_scope", () => {
+    expect(verdict([{ matchesXPath: "/a/namespace::q" }], '<a xmlns:q="urn:q"/>')).toBe(true);
+    expect(verdict([{ matchesXPath: "/a/namespace::q" }], "<a/>")).toBe(false);
+  });
+
+  it("should_not_support_the_namespace_axis_anywhere_but_at_the_end_of_a_path", () => {
+    const body = '<a xmlns:q="urn:q"/>';
+    for (const expression of [
+      "count(/a/namespace::q)",
+      "/a[namespace::q]",
+      "/a/namespace::*",
+      "/b | /a/namespace::q",
+    ]) {
+      expect(verdict([{ matchesXPath: expression }], body)).toBe(false);
+    }
   });
 
   it("should_follow_the_xpath_spec_for_non_integer_positions", () => {

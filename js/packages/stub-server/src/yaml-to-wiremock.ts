@@ -32,7 +32,12 @@ import { stubSideJsonPaths } from "./json-to-json-paths.js";
 import { PREDEFINED_PATTERNS, ISO_DATE, ISO_DATE_TIME, ISO_TIME } from "./predefined-patterns.js";
 import { loadYamlDocuments } from "./snake-yaml.js";
 import { parseXmlDocument } from "./xml-matcher.js";
-import { removeMatchingXPaths, xmlEqualities, xPathString } from "./xml-to-xpaths.js";
+import {
+  removeMatchingXPaths,
+  xmlEqualities,
+  xPathNamespaces,
+  xPathString,
+} from "./xml-to-xpaths.js";
 
 /**
  * A port of the JVM's YAML → WireMock stub conversion: `YamlToContracts` (YAML → contract DSL)
@@ -1324,15 +1329,19 @@ class StubConverter {
       const text = javaToString(originalBody);
       const doc = parseXmlDocument(text);
       if (doc === null) throw new YamlConversionError(`The XML body is not well formed: ${text}`);
+      const namespaces = xPathNamespaces(doc);
+      const push = (pattern: Record<string, unknown>): void => {
+        out.push(namespaces === null ? pattern : { ...pattern, xPathNamespaces: namespaces });
+      };
       removeMatchingXPaths(
         doc,
         dsl.bodyMatchers.map((m) => m.path),
       );
       for (const equality of xmlEqualities(doc)) {
-        out.push({ matchesXPath: { expression: equality.xPath, equalTo: equality.value } });
+        push({ matchesXPath: { expression: equality.xPath, equalTo: equality.value } });
       }
       for (const matcher of dsl.bodyMatchers) {
-        out.push(xPathPattern(matcher, text));
+        push(xPathPattern(matcher, text));
       }
       return;
     }

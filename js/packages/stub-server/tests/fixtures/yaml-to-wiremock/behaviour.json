@@ -13552,6 +13552,1052 @@
    ]
   },
   {
+   "file": "cases/w2/xml_namespaces.yml",
+   "requests": [
+    {
+     "label": "contract 0: the contract's request",
+     "request": {
+      "method": "POST",
+      "path": "/soap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<soap/>"
+     }
+    },
+    {
+     "label": "contract 0: another method",
+     "request": {
+      "method": "GET",
+      "path": "/soap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: another path",
+     "request": {
+      "method": "POST",
+      "path": "/soap/nope",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: an extra query parameter",
+     "request": {
+      "method": "POST",
+      "path": "/soap?extra=1",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<soap/>"
+     }
+    },
+    {
+     "label": "contract 0: without header Content-Type",
+     "request": {
+      "method": "POST",
+      "path": "/soap",
+      "headers": [],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: header Content-Type changed",
+     "request": {
+      "method": "POST",
+      "path": "/soap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xmlx"
+       ]
+      ],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: header Content-Type in lower case",
+     "request": {
+      "method": "POST",
+      "path": "/soap",
+      "headers": [
+       [
+        "content-type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<soap/>"
+     }
+    },
+    {
+     "label": "contract 0: an extra header",
+     "request": {
+      "method": "POST",
+      "path": "/soap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ],
+       [
+        "X-Extra",
+        "1"
+       ]
+      ],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<soap/>"
+     }
+    },
+    {
+     "label": "contract 0: without a body",
+     "request": {
+      "method": "POST",
+      "path": "/soap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ]
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: the body with a suffix",
+     "request": {
+      "method": "POST",
+      "path": "/soap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHM6RW52ZWxvcGUgeG1sbnM6cz0ndXJuOnNvYXAnPjxzOkJvZHk+PG86b3JkZXIgeG1sbnM6bz0ndXJuOm9yZGVycycgbzpzdGF0dXM9J25ldyc+PG86aWQ+MTI8L286aWQ+PG86bm90ZT5oaTwvbzpub3RlPjwvbzpvcmRlcj48L3M6Qm9keT48L3M6RW52ZWxvcGU+eA=="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: the contract's request",
+     "request": {
+      "method": "POST",
+      "path": "/nested",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": 1,
+      "status": 200,
+      "headers": {},
+      "body": "<nested/>"
+     }
+    },
+    {
+     "label": "contract 1: another method",
+     "request": {
+      "method": "GET",
+      "path": "/nested",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: another path",
+     "request": {
+      "method": "POST",
+      "path": "/nested/nope",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: an extra query parameter",
+     "request": {
+      "method": "POST",
+      "path": "/nested?extra=1",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": 1,
+      "status": 200,
+      "headers": {},
+      "body": "<nested/>"
+     }
+    },
+    {
+     "label": "contract 1: without header Content-Type",
+     "request": {
+      "method": "POST",
+      "path": "/nested",
+      "headers": [],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: header Content-Type changed",
+     "request": {
+      "method": "POST",
+      "path": "/nested",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xmlx"
+       ]
+      ],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: header Content-Type in lower case",
+     "request": {
+      "method": "POST",
+      "path": "/nested",
+      "headers": [
+       [
+        "content-type",
+        "application/xml"
+       ]
+      ],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": 1,
+      "status": 200,
+      "headers": {},
+      "body": "<nested/>"
+     }
+    },
+    {
+     "label": "contract 1: an extra header",
+     "request": {
+      "method": "POST",
+      "path": "/nested",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ],
+       [
+        "X-Extra",
+        "1"
+       ]
+      ],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+"
+     },
+     "wiremock": {
+      "matched": 1,
+      "status": 200,
+      "headers": {},
+      "body": "<nested/>"
+     }
+    },
+    {
+     "label": "contract 1: without a body",
+     "request": {
+      "method": "POST",
+      "path": "/nested",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ]
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: the body with a suffix",
+     "request": {
+      "method": "POST",
+      "path": "/nested",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PGVudmVsb3BlPjxvcmRlciB4bWxucz0ndXJuOm9yZGVycyc+PGxpbmUgeG1sbnM9J3VybjpsaW5lcycgc2t1PSdhJz4xPC9saW5lPjxpZD4yPC9pZD48L29yZGVyPjwvZW52ZWxvcGU+eA=="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 2: the contract's request",
+     "request": {
+      "method": "POST",
+      "path": "/declared",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPg=="
+     },
+     "wiremock": {
+      "matched": 2,
+      "status": 200,
+      "headers": {},
+      "body": "<declared/>"
+     }
+    },
+    {
+     "label": "contract 2: another method",
+     "request": {
+      "method": "GET",
+      "path": "/declared",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPg=="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 2: another path",
+     "request": {
+      "method": "POST",
+      "path": "/declared/nope",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPg=="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 2: an extra query parameter",
+     "request": {
+      "method": "POST",
+      "path": "/declared?extra=1",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPg=="
+     },
+     "wiremock": {
+      "matched": 2,
+      "status": 200,
+      "headers": {},
+      "body": "<declared/>"
+     }
+    },
+    {
+     "label": "contract 2: without header Content-Type",
+     "request": {
+      "method": "POST",
+      "path": "/declared",
+      "headers": [],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPg=="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 2: header Content-Type changed",
+     "request": {
+      "method": "POST",
+      "path": "/declared",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xmlx"
+       ]
+      ],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPg=="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 2: header Content-Type in lower case",
+     "request": {
+      "method": "POST",
+      "path": "/declared",
+      "headers": [
+       [
+        "content-type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPg=="
+     },
+     "wiremock": {
+      "matched": 2,
+      "status": 200,
+      "headers": {},
+      "body": "<declared/>"
+     }
+    },
+    {
+     "label": "contract 2: an extra header",
+     "request": {
+      "method": "POST",
+      "path": "/declared",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ],
+       [
+        "X-Extra",
+        "1"
+       ]
+      ],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPg=="
+     },
+     "wiremock": {
+      "matched": 2,
+      "status": 200,
+      "headers": {},
+      "body": "<declared/>"
+     }
+    },
+    {
+     "label": "contract 2: without a body",
+     "request": {
+      "method": "POST",
+      "path": "/declared",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ]
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 2: the body with a suffix",
+     "request": {
+      "method": "POST",
+      "path": "/declared",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG9yZGVyIHhtbG5zOnhzaT0naHR0cDovL3d3dy53My5vcmcvMjAwMS9YTUxTY2hlbWEtaW5zdGFuY2UnPjxpZD4xPC9pZD48L29yZGVyPng="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    }
+   ]
+  },
+  {
+   "file": "cases/w2/xml_no_ct.yml",
+   "requests": [
+    {
+     "label": "the contract's request",
+     "request": {
+      "method": "POST",
+      "path": "/xml",
+      "headers": [],
+      "body": "PHJvb3QgeG1sbnM9J3Vybjp4Jz48aWQ+MTI8L2lkPjxzdWI+PHY+MTwvdj48dj4yPC92Pjwvc3ViPjwvcm9vdD4="
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<ok/>"
+     }
+    },
+    {
+     "label": "another method",
+     "request": {
+      "method": "GET",
+      "path": "/xml",
+      "headers": [],
+      "body": "PHJvb3QgeG1sbnM9J3Vybjp4Jz48aWQ+MTI8L2lkPjxzdWI+PHY+MTwvdj48dj4yPC92Pjwvc3ViPjwvcm9vdD4="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "another path",
+     "request": {
+      "method": "POST",
+      "path": "/xml/nope",
+      "headers": [],
+      "body": "PHJvb3QgeG1sbnM9J3Vybjp4Jz48aWQ+MTI8L2lkPjxzdWI+PHY+MTwvdj48dj4yPC92Pjwvc3ViPjwvcm9vdD4="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "an extra query parameter",
+     "request": {
+      "method": "POST",
+      "path": "/xml?extra=1",
+      "headers": [],
+      "body": "PHJvb3QgeG1sbnM9J3Vybjp4Jz48aWQ+MTI8L2lkPjxzdWI+PHY+MTwvdj48dj4yPC92Pjwvc3ViPjwvcm9vdD4="
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<ok/>"
+     }
+    },
+    {
+     "label": "an extra header",
+     "request": {
+      "method": "POST",
+      "path": "/xml",
+      "headers": [
+       [
+        "X-Extra",
+        "1"
+       ]
+      ],
+      "body": "PHJvb3QgeG1sbnM9J3Vybjp4Jz48aWQ+MTI8L2lkPjxzdWI+PHY+MTwvdj48dj4yPC92Pjwvc3ViPjwvcm9vdD4="
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<ok/>"
+     }
+    },
+    {
+     "label": "without a body",
+     "request": {
+      "method": "POST",
+      "path": "/xml",
+      "headers": []
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "the body with a suffix",
+     "request": {
+      "method": "POST",
+      "path": "/xml",
+      "headers": [],
+      "body": "PHJvb3QgeG1sbnM9J3Vybjp4Jz48aWQ+MTI8L2lkPjxzdWI+PHY+MTwvdj48dj4yPC92Pjwvc3ViPjwvcm9vdD54"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    }
+   ]
+  },
+  {
+   "file": "cases/w2/xml_repeated.yml",
+   "requests": [
+    {
+     "label": "contract 0: the contract's request",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD4="
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<sitemap/>"
+     }
+    },
+    {
+     "label": "contract 0: another method",
+     "request": {
+      "method": "GET",
+      "path": "/sitemap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD4="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: another path",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap/nope",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD4="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: an extra query parameter",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap?extra=1",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD4="
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<sitemap/>"
+     }
+    },
+    {
+     "label": "contract 0: without header Content-Type",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap",
+      "headers": [],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD4="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: header Content-Type changed",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xmlx"
+       ]
+      ],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD4="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: header Content-Type in lower case",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap",
+      "headers": [
+       [
+        "content-type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD4="
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<sitemap/>"
+     }
+    },
+    {
+     "label": "contract 0: an extra header",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ],
+       [
+        "X-Extra",
+        "1"
+       ]
+      ],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD4="
+     },
+     "wiremock": {
+      "matched": 0,
+      "status": 200,
+      "headers": {},
+      "body": "<sitemap/>"
+     }
+    },
+    {
+     "label": "contract 0: without a body",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ]
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 0: the body with a suffix",
+     "request": {
+      "method": "POST",
+      "path": "/sitemap",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PHVybHNldD48dXJsPjxsb2M+YTwvbG9jPjwvdXJsPjx1cmw+PGxvYz5iPC9sb2M+PGFsdD54PC9hbHQ+PGFsdD55PC9hbHQ+PC91cmw+PHVybD48bG9jPmM8L2xvYz48L3VybD48L3VybHNldD54"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: the contract's request",
+     "request": {
+      "method": "POST",
+      "path": "/orders",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+"
+     },
+     "wiremock": {
+      "matched": 1,
+      "status": 200,
+      "headers": {},
+      "body": "<orders/>"
+     }
+    },
+    {
+     "label": "contract 1: another method",
+     "request": {
+      "method": "GET",
+      "path": "/orders",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: another path",
+     "request": {
+      "method": "POST",
+      "path": "/orders/nope",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: an extra query parameter",
+     "request": {
+      "method": "POST",
+      "path": "/orders?extra=1",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+"
+     },
+     "wiremock": {
+      "matched": 1,
+      "status": 200,
+      "headers": {},
+      "body": "<orders/>"
+     }
+    },
+    {
+     "label": "contract 1: without header Content-Type",
+     "request": {
+      "method": "POST",
+      "path": "/orders",
+      "headers": [],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: header Content-Type changed",
+     "request": {
+      "method": "POST",
+      "path": "/orders",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xmlx"
+       ]
+      ],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+"
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: header Content-Type in lower case",
+     "request": {
+      "method": "POST",
+      "path": "/orders",
+      "headers": [
+       [
+        "content-type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+"
+     },
+     "wiremock": {
+      "matched": 1,
+      "status": 200,
+      "headers": {},
+      "body": "<orders/>"
+     }
+    },
+    {
+     "label": "contract 1: an extra header",
+     "request": {
+      "method": "POST",
+      "path": "/orders",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ],
+       [
+        "X-Extra",
+        "1"
+       ]
+      ],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+"
+     },
+     "wiremock": {
+      "matched": 1,
+      "status": 200,
+      "headers": {},
+      "body": "<orders/>"
+     }
+    },
+    {
+     "label": "contract 1: without a body",
+     "request": {
+      "method": "POST",
+      "path": "/orders",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ]
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    },
+    {
+     "label": "contract 1: the body with a suffix",
+     "request": {
+      "method": "POST",
+      "path": "/orders",
+      "headers": [
+       [
+        "Content-Type",
+        "application/xml"
+       ]
+      ],
+      "body": "PG86b3JkZXJzIHhtbG5zOm89J3VybjpvcmRlcnMnPjxvOm9yZGVyIGlkPScxJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5hPC9saW5lPjwvbzpvcmRlcj48bm90ZT5uPC9ub3RlPjxvOm9yZGVyIGlkPScyJz48bGluZSB4bWxucz0ndXJuOmxpbmVzJz5iPC9saW5lPjxsaW5lIHhtbG5zPSd1cm46bGluZXMnPmM8L2xpbmU+PC9vOm9yZGVyPjwvbzpvcmRlcnM+eA=="
+     },
+     "wiremock": {
+      "matched": null,
+      "status": 404
+     }
+    }
+   ]
+  },
+  {
    "file": "cases/w2/template_strings.yml",
    "requests": [
     {
@@ -16668,8 +17714,12 @@
       "body": "PG5zMTpjdXN0b21lciB4bWxuczpuczE9Imh0dHA6Ly9kZW1vLmNvbS90ZXN0bnMiPgogIDxlbWFpbD5jdXN0b21lckB0ZXN0LmNvbTwvZW1haWw+CjwvbnMxOmN1c3RvbWVyPgo="
      },
      "wiremock": {
-      "matched": null,
-      "status": 404
+      "matched": 0,
+      "status": 200,
+      "headers": {
+       "content-type": "application/xml"
+      },
+      "body": "<ns1:customer xmlns:ns1=\"http://demo.com/testns\">\n  <email>customer@test.com</email>\n</ns1:customer>"
      }
     },
     {
@@ -16722,8 +17772,12 @@
       "body": "PG5zMTpjdXN0b21lciB4bWxuczpuczE9Imh0dHA6Ly9kZW1vLmNvbS90ZXN0bnMiPgogIDxlbWFpbD5jdXN0b21lckB0ZXN0LmNvbTwvZW1haWw+CjwvbnMxOmN1c3RvbWVyPgo="
      },
      "wiremock": {
-      "matched": null,
-      "status": 404
+      "matched": 0,
+      "status": 200,
+      "headers": {
+       "content-type": "application/xml"
+      },
+      "body": "<ns1:customer xmlns:ns1=\"http://demo.com/testns\">\n  <email>customer@test.com</email>\n</ns1:customer>"
      }
     },
     {
@@ -16771,8 +17825,12 @@
       "body": "PG5zMTpjdXN0b21lciB4bWxuczpuczE9Imh0dHA6Ly9kZW1vLmNvbS90ZXN0bnMiPgogIDxlbWFpbD5jdXN0b21lckB0ZXN0LmNvbTwvZW1haWw+CjwvbnMxOmN1c3RvbWVyPgo="
      },
      "wiremock": {
-      "matched": null,
-      "status": 404
+      "matched": 0,
+      "status": 200,
+      "headers": {
+       "content-type": "application/xml"
+      },
+      "body": "<ns1:customer xmlns:ns1=\"http://demo.com/testns\">\n  <email>customer@test.com</email>\n</ns1:customer>"
      }
     },
     {
@@ -16793,8 +17851,12 @@
       "body": "PG5zMTpjdXN0b21lciB4bWxuczpuczE9Imh0dHA6Ly9kZW1vLmNvbS90ZXN0bnMiPgogIDxlbWFpbD5jdXN0b21lckB0ZXN0LmNvbTwvZW1haWw+CjwvbnMxOmN1c3RvbWVyPgo="
      },
      "wiremock": {
-      "matched": null,
-      "status": 404
+      "matched": 0,
+      "status": 200,
+      "headers": {
+       "content-type": "application/xml"
+      },
+      "body": "<ns1:customer xmlns:ns1=\"http://demo.com/testns\">\n  <email>customer@test.com</email>\n</ns1:customer>"
      }
     },
     {

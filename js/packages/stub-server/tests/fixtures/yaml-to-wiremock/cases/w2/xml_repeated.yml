@@ -1,0 +1,24 @@
+request:
+  method: POST
+  url: /sitemap
+  headers:
+    Content-Type: application/xml
+  body: "<urlset><url><loc>a</loc></url><url><loc>b</loc><alt>x</alt><alt>y</alt></url><url><loc>c</loc></url></urlset>"
+response:
+  status: 200
+  body: "<sitemap/>"
+---
+request:
+  method: POST
+  url: /orders
+  headers:
+    Content-Type: application/xml
+  body: "<o:orders xmlns:o='urn:orders'><o:order id='1'><line xmlns='urn:lines'>a</line></o:order><note>n</note><o:order id='2'><line xmlns='urn:lines'>b</line><line xmlns='urn:lines'>c</line></o:order></o:orders>"
+  matchers:
+    body:
+      - type: by_regex
+        path: /o:orders/o:order[2]/*[2]/text()
+        value: "[a-z]"
+response:
+  status: 200
+  body: "<orders/>"

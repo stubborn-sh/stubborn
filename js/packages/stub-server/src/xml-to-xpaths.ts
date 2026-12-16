@@ -88,22 +88,12 @@ export function xmlEqualities(doc: Document): XPathEquality[] {
   addValueNodes(doc);
   for (const attr of attrs) valueNodes.push(withParents(attr));
 
-  const counters: { names: string; counter: number }[] = [];
   const result: XPathEquality[] = [];
   for (const nodes of valueNodes) {
-    const names = nodes
-      .slice(1)
-      .map((n) => n.nodeName)
-      .join("\u0000");
-    let counter = counters.find((c) => c.names === names);
-    if (counter === undefined) {
-      counter = { names, counter: 1 };
-      counters.push(counter);
-    } else counter.counter++;
     const first = nodes[0] as Node;
     if (first.nodeType === ATTRIBUTE_NODE && first.nodeName === "xmlns") continue;
     result.push({
-      xPath: buildXPath([...nodes].reverse(), counter.counter),
+      xPath: buildXPath([...nodes].reverse()),
       value: first.nodeValue ?? "",
     });
   }
@@ -116,43 +106,44 @@ function defaultNamespaceOn(node: Node): string | null {
   return attr === null ? null : attr.value;
 }
 
-function buildXPath(nodes: readonly Node[], index: number): string {
-  const buffer: string[] = ["", "/"];
-  for (const node of nodes.slice(0, -1)) {
-    const name = node.nodeName;
-    if (name.includes(":")) {
-      buffer.push(name, "/");
-      continue;
-    }
-    const own = defaultNamespaceOn(node);
-    let inherited: string | null = null;
-    for (let p = node.parentNode; p !== null && inherited === null; p = p.parentNode) {
-      inherited = defaultNamespaceOn(p);
-    }
-    if (own !== null) {
-      buffer.push(
-        `*[local-name()='${name}'${own.trim() !== "" ? ` and namespace-uri()='${own}'` : ""}]`,
-        "/",
-      );
-    } else if (inherited !== null) {
-      buffer.push(`*[local-name()='${name}']`, "/");
-    } else {
-      buffer.push(name, "/");
-    }
+/** 1-based position of an element among the siblings with its name. */
+function positionAmongSameNamedSiblings(node: Node): number {
+  let position = 1;
+  for (let p = node.previousSibling; p !== null; p = p.previousSibling) {
+    if (p.nodeType === ELEMENT_NODE && p.nodeName === node.nodeName) position++;
   }
+  return position;
+}
+
+function elementStep(node: Node): string {
+  const name = node.nodeName;
+  if (name.includes(":")) return name;
+  const own = defaultNamespaceOn(node);
+  if (own !== null) {
+    return `*[local-name()='${name}'${own.trim() !== "" ? ` and namespace-uri()='${own}'` : ""}]`;
+  }
+  for (let p = node.parentNode; p !== null; p = p.parentNode) {
+    if (defaultNamespaceOn(p) !== null) return `*[local-name()='${name}']`;
+  }
+  return name;
+}
+
+/**
+ * `XmlToXPathsConverter.buildXPath`: the XPath of a value node, given the nodes from the document
+ * element down to it. Every element that is not the first of its name among its siblings gets its
+ * position, so a repeated parent is told apart on the element that repeats (`/a/b[2]/c/text()`).
+ */
+function buildXPath(nodes: readonly Node[]): string {
+  const steps = nodes.slice(0, -1).map((node) => {
+    const position = positionAmongSameNamedSiblings(node);
+    return position === 1 ? elementStep(node) : `${elementStep(node)}[${position}]`;
+  });
   const closing = nodes[nodes.length - 1] as Node;
   if (closing.nodeType === ATTRIBUTE_NODE) {
-    // The JVM computes an index here and drops it.
     const name = closing.nodeName;
-    buffer.push(name.startsWith("xmlns:") ? `namespace::${name.slice(6)}` : `@${name}`);
-  } else {
-    if (index !== 1) {
-      if (buffer[buffer.length - 1] === "/") buffer.pop();
-      buffer.push(`[${index}]`, "/");
-    }
-    buffer.push("text()");
-  }
-  return buffer.filter((part, i) => !(i === buffer.length - 1 && part === "/")).join("");
+    steps.push(name.startsWith("xmlns:") ? `namespace::${name.slice(6)}` : `@${name}`);
+  } else steps.push("text()");
+  return `/${steps.join("/")}`;
 }
 
 /** `DOMNamespaceContext`: every `xmlns:` prefix, the deepest declaration first. */
@@ -167,6 +158,28 @@ function namespaces(doc: Document): Record<string, string> {
   };
   if (doc.documentElement !== null) visit(doc.documentElement);
   return map;
+}
+
+/** Prefix for a default namespace, which XPath 1.0 cannot refer to without one. */
+const DEFAULT_NAMESPACE_PREFIX = "defaultNs";
+
+/**
+ * `XmlToXPathsConverter.namespaces`: the `xPathNamespaces` of a stub for this body, `null` when it
+ * uses none. WireMock only parses a request with namespace support when the stub lists at least
+ * one, so a body with nothing but default namespaces gets one of those under a made-up prefix.
+ */
+export function xPathNamespaces(doc: Document): Record<string, string> | null {
+  const declared = Object.entries(namespaces(doc));
+  if (declared.length > 0) {
+    return Object.fromEntries(declared.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  }
+  const elements = doc.getElementsByTagName("*");
+  for (let i = 0; i < elements.length; i++) {
+    const element = elements.item(i);
+    const uri = element === null ? null : defaultNamespaceOn(element);
+    if (uri !== null && !isBlank(uri)) return { [DEFAULT_NAMESPACE_PREFIX]: uri };
+  }
+  return null;
 }
 
 /** `XmlToXPathsConverter.removeMatchingXPaths`: drops the text the body matchers cover. */

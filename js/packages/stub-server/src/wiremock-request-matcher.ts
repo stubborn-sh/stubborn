@@ -10,8 +10,10 @@ import {
   checkXPath,
   compileXmlEquality,
   evaluateXPath,
+  namespaceUris,
   nodeText,
   parseForXPath,
+  splitNamespaceStep,
   valueText,
   type XPathDocument,
 } from "./xml-matcher.js";
@@ -454,9 +456,12 @@ function compileXPathMatcher(
   } catch (err: unknown) {
     return fail(`invalid XPath: ${err instanceof Error ? err.message : String(err)}`);
   }
-  // Constructs WireMock's engine evaluates differently (namespace nodes, positions such as
-  // [1.5], which XPath 1.0 says select nothing but WireMock rounds): reported, not guessed.
-  if (/namespace\s*::/.test(expression)) return fail("the namespace axis is not supported");
+  const namespaceStep = splitNamespaceStep(expression);
+  if (namespaceStep === null && /namespace\s*::/.test(expression)) {
+    return fail("the namespace axis is only supported as the last step of a path");
+  }
+  // Positions such as [1.5] select nothing per XPath 1.0 but WireMock's engine rounds them:
+  // reported, not guessed.
   if (/\[\s*\d*\.\d+\s*\]/.test(expression)) return fail("non-integer positions are not supported");
 
   return (r) => {
@@ -464,12 +469,16 @@ function compileXPathMatcher(
     if (doc === null) return false;
     let outcome: ReturnType<typeof evaluateXPath>;
     try {
-      outcome = evaluateXPath(doc, expression, namespaces);
+      outcome = evaluateXPath(doc, namespaceStep?.path ?? expression, namespaces);
     } catch {
       return false;
     }
     if (outcome.kind === "value") {
       return valueMatcher === undefined ? true : valueMatcher(valueText(outcome.value));
+    }
+    if (namespaceStep !== null) {
+      const uris = namespaceUris(doc, outcome.nodes, namespaceStep.prefix);
+      return valueMatcher === undefined ? uris.length > 0 : uris.some((uri) => valueMatcher(uri));
     }
     if (valueMatcher === undefined) return outcome.nodes.length > 0;
     // WireMock renders every selected node before matching any: one it cannot render (an
