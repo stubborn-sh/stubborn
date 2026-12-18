@@ -307,6 +307,18 @@ class MavenStubsDiscoveryServiceTest {
 	}
 
 	@Test
+	void should_ignore_empty_segments_in_artifactory_uri() {
+		// given
+		String uri = "https://repo.example.com/api/storage/libs-release//com//example/order-service/1.0.0/order-service-1.0.0-stubs.jar";
+
+		// when
+		DiscoveredStub result = MavenStubsDiscoveryService.parseArtifactoryUri(uri);
+
+		// then
+		assertThat(result).isEqualTo(new DiscoveredStub("com.example", "order-service", "1.0.0"));
+	}
+
+	@Test
 	void should_return_null_for_malformed_artifactory_uri() {
 		// given — too few segments
 		String uri = "https://repo.example.com/api/storage/libs-release/short";
