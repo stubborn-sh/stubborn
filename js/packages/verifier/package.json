@@ -6,14 +6,24 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./supertest": {
-      "types": "./dist/supertest.d.ts",
-      "import": "./dist/supertest.js",
-      "require": "./dist/supertest.cjs"
+      "import": {
+        "types": "./dist/supertest.d.ts",
+        "default": "./dist/supertest.js"
+      },
+      "require": {
+        "types": "./dist/supertest.d.cts",
+        "default": "./dist/supertest.cjs"
+      }
     }
   },
   "files": [
