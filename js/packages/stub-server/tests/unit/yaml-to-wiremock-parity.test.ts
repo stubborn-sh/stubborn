@@ -11,7 +11,8 @@ import { parseContracts } from "../../src/contract-parser.js";
  * feature corpus (`cases/`). `mappings` has one entry per HTTP contract, `null` for one it
  * generates no stub for (an ignored contract); `error` is set when the JVM rejects the file.
  * They were written by `YamlContractConverter.INSTANCE.convertFrom(file)` then
- * `new DslToWireMockClientConverter().convertContents(...)` (stubborn-contract 0.2.4-SNAPSHOT),
+ * `new DslToWireMockClientConverter().convertContents(...)` (stubborn-contract 0.2.4-SNAPSHOT;
+ * the files whose XML body uses namespaces or repeats elements: 0.2.6-SNAPSHOT),
  * the JSON parsed as is; `<fixtures>` stands for the fixture directory where the JVM embedded
  * its absolute path.
  */
@@ -60,15 +61,6 @@ const NOT_CONVERTED: Readonly<Record<string, string>> = {
   "cases/w2/metadata_verifier.yml": "metadata.verifier (the stubborn-contract customMatcher)",
 };
 
-/**
- * Contracts converted to exactly the JVM's mapping, but with a matcher stub-server cannot
- * evaluate: reported through `unsupportedMatchers`, so the stub never matches.
- */
-const NOT_EVALUATED: Readonly<Record<string, string>> = {
-  "cases/g11_xml_ns.yml": "matchesXPath using the namespace axis",
-  "scc/yml/contract_rest_named_xml.yml": "matchesXPath with an undeclared namespace prefix",
-};
-
 const files = Object.keys(jvm).sort();
 
 describe("YAML to WireMock: the mapping the JVM generates", () => {
@@ -86,7 +78,7 @@ describe("YAML to WireMock: the mapping the JVM generates", () => {
     }
   });
 
-  it("reports the matchers stub-server cannot evaluate, and only those", () => {
+  it("evaluates every matcher of the mappings it converts", () => {
     const reported = files.filter(
       (f) =>
         "mappings" in (jvm[f] as JvmResult) &&
@@ -95,7 +87,7 @@ describe("YAML to WireMock: the mapping the JVM generates", () => {
           (c) => c.wireMockMapping !== undefined && c.unsupportedMatchers !== undefined,
         ),
     );
-    expect(reported).toEqual(Object.keys(NOT_EVALUATED).sort());
+    expect(reported).toEqual([]);
   });
 
   const generated = files.filter(

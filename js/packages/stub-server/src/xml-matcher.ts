@@ -623,6 +623,60 @@ export function evaluateXPath(
   return evaluateOn(state.doc, expression, namespaces);
 }
 
+/** A location path ending in a namespace step: `/a/b/namespace::p`. */
+export interface NamespaceStep {
+  readonly path: string;
+  readonly prefix: string;
+}
+
+/**
+ * Split `<location path>/namespace::<prefix>`, the only use of the namespace axis the JVM writes
+ * in a stub; `null` for any other expression.
+ */
+export function splitNamespaceStep(expression: string): NamespaceStep | null {
+  const at = expression.lastIndexOf("/namespace::");
+  if (at === -1) return null;
+  const path = expression.slice(0, at);
+  const prefix = expression.slice(at + "/namespace::".length);
+  let steps = path.replace(/"[^"]*"|'[^']*'/g, "");
+  for (let previous = ""; previous !== steps;) {
+    previous = steps;
+    steps = steps.replace(/\[[^[\]]*\]/g, "");
+  }
+  // Without its predicates a location path has no operators, calls or whitespace.
+  if (/[\s()|=<>+!,$"'[\]]/.test(steps) || steps === "" || steps.endsWith("/")) return null;
+  if (path.includes("namespace::") || !/^[^\s()|=<>+!,$"'[\]/:@*]+$/.test(prefix)) return null;
+  return { path, prefix };
+}
+
+/** The URI `prefix` is bound to on each of `nodes` that is an element with it in scope. */
+export function namespaceUris(
+  view: XPathDocument,
+  nodes: readonly Node[],
+  prefix: string,
+): readonly string[] {
+  const state = views.get(view);
+  if (state === undefined) return [];
+  const uris: string[] = [];
+  for (const node of nodes) {
+    if (node.nodeType !== ELEMENT_NODE) continue;
+    if (prefix === "xml") {
+      uris.push(XML_URI);
+      continue;
+    }
+    for (let scope: Node | null = node; scope !== null; scope = scope.parentNode) {
+      const declaration = state.declarations
+        .get(scope)
+        ?.find((attr) => attr.nodeName === `xmlns:${prefix}`);
+      if (declaration === undefined) continue;
+      // Declared by this module for a prefix the body never declares.
+      if (!declaration.value.startsWith(UNBOUND_PREFIX_URI)) uris.push(declaration.value);
+      break;
+    }
+  }
+  return uris;
+}
+
 /** Validate an expression against an empty document; throws when it is invalid. */
 export function checkXPath(
   expression: string,

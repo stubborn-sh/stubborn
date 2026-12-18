@@ -1,0 +1,34 @@
+request:
+  method: POST
+  url: /soap
+  headers:
+    Content-Type: application/xml
+  body: "<s:Envelope xmlns:s='urn:soap'><s:Body><o:order xmlns:o='urn:orders' o:status='new'><o:id>12</o:id><o:note>hi</o:note></o:order></s:Body></s:Envelope>"
+  matchers:
+    body:
+      - type: by_regex
+        path: /s:Envelope/s:Body/o:order/o:id/text()
+        value: "[0-9]+"
+response:
+  status: 200
+  body: "<soap/>"
+---
+request:
+  method: POST
+  url: /nested
+  headers:
+    Content-Type: application/xml
+  body: "<envelope><order xmlns='urn:orders'><line xmlns='urn:lines' sku='a'>1</line><id>2</id></order></envelope>"
+response:
+  status: 200
+  body: "<nested/>"
+---
+request:
+  method: POST
+  url: /declared
+  headers:
+    Content-Type: application/xml
+  body: "<order xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'><id>1</id></order>"
+response:
+  status: 200
+  body: "<declared/>"
