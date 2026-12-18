@@ -63,3 +63,6 @@ broker/src/main/resources/static/
 # Astro
 .astro/
 js/.npmrc
+
+# PITest incremental analysis history (cached by CI)
+broker/pitest-history.bin

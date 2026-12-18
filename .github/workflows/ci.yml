@@ -106,13 +106,28 @@ jobs:
             **/target/failsafe-reports/
           retention-days: 7
 
-      - name: Seed PITest history from repo
-        if: github.event_name == 'pull_request'
-        run: cp broker/pitest-history.bin /tmp/sh.stubborn.stubborn-broker.0.1.0-SNAPSHOT_pitest_history.bin 2>/dev/null || true
+      - name: Restore PITest history
+        # Lets PITest skip mutants whose class and tests did not change. A PR sees its own
+        # caches and those of main, never another PR's, so main has to save a history too.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: broker/pitest-history.bin
+          key: pitest-history-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            pitest-history-${{ runner.os }}-
 
-      - name: Mutation tests (incremental, PR only)
-        if: github.event_name == 'pull_request'
+      - name: Mutation tests (incremental)
+        id: mutation
+        # Only PRs are gated on the mutation score; on main this run just refreshes the history.
+        continue-on-error: ${{ github.event_name == 'push' }}
         run: ./mvnw pitest:mutationCoverage -pl broker -DtimeoutConstant=10000 -B
+
+      - name: Save PITest history
+        if: steps.mutation.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: broker/pitest-history.bin
+          key: pitest-history-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload E2E screenshots
         if: always()
