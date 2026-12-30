@@ -7,13 +7,16 @@ name: Dependabot Auto-Merge
 #                                    once green AND older than a 2-day grace period.
 #   * Major updates               -> left for a human. Never auto-merged.
 #
-# Runs on pull_request_target so the GITHUB_TOKEN can act on Dependabot PRs. It
-# checks out and runs the repo's OWN scripts/ci/ (the base ref, not the PR head)
-# and never executes PR code, so the elevated context is safe. The labelling
-# logic lives in scripts/ci/dependabot-label.sh (BATS-tested via script-tests.yml).
+# Runs on pull_request, not pull_request_target: since 2026-12-02 GitHub blocks
+# pull_request_target on public repositories by default, and every run here ended in
+# startup_failure, so nothing was labelled. Dependabot branches live in this repository,
+# so the permissions below apply to its pull_request runs. The base ref is checked out,
+# so the scripts/ci/ that runs with the write token is the repo's own, never the PR's.
+# The labelling logic lives in scripts/ci/dependabot-label.sh (BATS-tested via
+# script-tests.yml).
 
 on:
-  pull_request_target:
+  pull_request:
 
 permissions:
   contents: write
@@ -25,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
 
       - name: Fetch Dependabot metadata
         id: meta
