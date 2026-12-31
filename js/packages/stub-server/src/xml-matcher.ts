@@ -36,7 +36,7 @@ const MAX_NAME_LENGTH = 1000;
 const MAX_ELEMENT_DEPTH = 2000;
 
 /**
- * xpath 0.0.34 dedupes node-set insertions with a linear scan, which makes every wide node set
+ * xpath (0.1.0 included) dedupes node-set insertions with a linear scan, which makes every wide node set
  * (`//b`, `/a/b` over 250k siblings) quadratic: 16 s on a 1 MB body. Same semantics, with a Set.
  * Its only other writer of the node array is the constructor.
  */
@@ -703,7 +703,7 @@ function evaluateOn(
   if (typeof result === "string" || typeof result === "number" || typeof result === "boolean") {
     return { kind: "value", value: result };
   }
-  return { kind: "nodes", nodes: result === null ? [] : [result as unknown as Node] };
+  return { kind: "nodes", nodes: result === null ? [] : [result] };
 }
 
 // --- rendering ---------------------------------------------------------------------------------
